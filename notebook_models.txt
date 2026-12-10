@@ -1,0 +1,992 @@
+
+--- d:/Study/industrial_visual_inspection/notebooks\01_dataset_understanding.ipynb ---
+# --------------------------------------------------------
+# Collect class counts
+# --------------------------------------------------------
+
+DATASET_ROOT = Path("../data/raw/magnetic_tile")
+
+class_counts = {}
+
+for class_dir in sorted(DATASET_ROOT.iterdir()):
+
+    if not class_dir.is_dir():
+        continue
+
+    image_count = len(list((class_dir / "Imgs").glob("*.jpg")))
+
+    class_counts[class_dir.name] = image_count
+
+# --------------------------------------------------------
+# Create DataFrame
+# --------------------------------------------------------
+
+class_df = (
+    pd.DataFrame(
+        {
+            "Class": class_counts.keys(),
+            "Count": class_counts.values(),
+        }
+    )
+    .sort_values("Count", ascending=False)
+    .reset_index(drop=True)
+)
+
+total_samples = class_df["Count"].sum()
+
+class_df["Percentage"] = (
+    class_df["Count"] / total_samples * 100
+)
+
+print(class_df)
+
+print("\n")
+
+print(f"Total Samples : {total_samples}")
+
+print(f"Number of Classes : {len(class_df)}")
+
+--- d:/Study/industrial_visual_inspection/notebooks\02.Statistical_Analysis_of_Original_Grayscale_Images.ipynb ---
+
+--- d:/Study/industrial_visual_inspection/notebooks\03.defect_mask_analysis.ipynb ---
+
+--- d:/Study/industrial_visual_inspection/notebooks\04.image_data_cleaning.ipynb ---
+# ---------------------------------------------------------
+# Consolidate suspicious candidates
+# ---------------------------------------------------------
+
+candidate_frames = [
+    image_df.nsmallest(15, "brightness"),
+    image_df.nlargest(15, "brightness"),
+    image_df.nsmallest(15, "contrast"),
+    image_df.nsmallest(15, "sharpness"),
+    image_df.nsmallest(15, "entropy"),
+]
+
+candidates = pd.concat(candidate_frames)
+
+# Remove duplicates based on image path
+candidates = candidates.drop_duplicates(subset="path")
+
+# Sort by class and then brightness
+candidates = candidates.sort_values(
+    ["class", "brightness"]
+).reset_index(drop=True)
+
+print("Unique candidates:", len(candidates))
+
+display(
+    candidates[
+        [
+            "path",
+            "class",
+            "brightness",
+            "contrast",
+            "sharpness",
+            "entropy",
+        ]
+    ]
+)
+
+--- d:/Study/industrial_visual_inspection/notebooks\05.baseline_CNN.ipynb ---
+# Dataset class
+class MagneticTileDataset(Dataset):
+
+    def __init__(self, image_paths, labels, transform=None):
+        self.image_paths = image_paths
+        self.labels = labels
+        self.transform = transform
+
+    def __len__(self):
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+        image = Image.open(self.image_paths[idx]).convert("L")
+        label = self.labels[idx]
+
+        if self.transform:
+            image = self.transform(image)
+
+        return image, label
+# Define Baseline CNN Model
+import torch
+import torch.nn as nn
+
+
+class BaselineCNN(nn.Module):
+    def __init__(self, num_classes=6):
+        super().__init__()
+
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+
+            nn.Conv2d(64, 128, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2)
+        )
+
+        self.classifier = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+            nn.Linear(128, num_classes)
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x
+class MagneticTileDatasetC(Dataset):
+
+    def __init__(
+        self,
+        image_paths,
+        labels,
+        transform_defect,
+        transform_free
+    ):
+        self.image_paths = image_paths
+        self.labels = labels
+        self.transform_defect = transform_defect
+        self.transform_free = transform_free
+
+    def __len__(self):
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+
+        image = Image.open(
+            self.image_paths[idx]
+        ).convert("L")
+
+        label = self.labels[idx]
+
+        # MT_Free is class index 4
+        if label == class_to_idx["MT_Free"]:
+            image = self.transform_free(image)
+        else:
+            image = self.transform_defect(image)
+
+        return image, label
+class ComplexCNN(nn.Module):
+
+    def __init__(self, num_classes=6):
+        super().__init__()
+
+        self.features = nn.Sequential(
+
+        # Block 1
+        nn.Conv2d(1, 32, 3, padding=1),
+        nn.BatchNorm2d(32),
+        nn.ReLU(),
+
+        nn.Conv2d(32, 32, 3, padding=1),
+        nn.BatchNorm2d(32),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2),
+
+        # Block 2
+        nn.Conv2d(32, 64, 3, padding=1),
+        nn.BatchNorm2d(64),
+        nn.ReLU(),
+
+        nn.Conv2d(64, 64, 3, padding=1),
+        nn.BatchNorm2d(64),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2),
+
+        # Block 3
+        nn.Conv2d(64, 128, 3, padding=1),
+        nn.BatchNorm2d(128),
+        nn.ReLU(),
+
+        nn.Conv2d(128, 128, 3, padding=1),
+        nn.BatchNorm2d(128),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2),
+
+        # Block 4
+        nn.Conv2d(128, 256, 3, padding=1),
+        nn.BatchNorm2d(256),
+        nn.ReLU(),
+
+        nn.Conv2d(256, 256, 3, padding=1),
+        nn.BatchNorm2d(256),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2)
+    )
+
+        self.classifier = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+
+            nn.Linear(256, 128),
+            nn.BatchNorm1d(128),
+            nn.ReLU(),
+            # nn.Dropout(0.4),
+
+            nn.Linear(128, 64),
+            nn.BatchNorm1d(64),
+            nn.ReLU(),
+            # nn.Dropout(0.3),
+
+            nn.Linear(64, num_classes)
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x
+
+--- d:/Study/industrial_visual_inspection/notebooks\06.hyperparameter_tuning.ipynb ---
+# DataSet Class 
+class MagneticTileDataset(Dataset):
+
+    def __init__(
+        self,
+        image_paths,
+        labels,
+        transform=None
+    ):
+
+        self.image_paths = image_paths
+        self.labels = labels
+        self.transform = transform
+
+    def __len__(self):
+
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+
+        image = Image.open(
+            self.image_paths[idx]
+        ).convert("L")
+
+        label = self.labels[idx]
+
+        if self.transform is not None:
+
+            image = self.transform(image)
+
+        return image, label
+# Creating a Balanced Sampler which samples images which have defects more than Normal Images
+train_class_counts = Counter(
+    train_labels
+)
+
+sample_weights = torch.tensor(
+    [
+        1.0 / train_class_counts[label]
+        for label in train_labels
+    ],
+    dtype=torch.double
+)
+
+sampler_C = WeightedRandomSampler(
+    weights=sample_weights,
+    num_samples=len(train_labels),
+    replacement=True
+)
+print(
+    "Training class counts:",
+    train_class_counts
+)
+# Model CNN (Having 1.2Million Trainable Parameters) same we used in Experiment C in previous notebook
+class ComplexCNN(nn.Module):
+
+    def __init__(self, num_classes=6,
+        dropout1=0.0,
+        dropout2=0.0):
+        
+        super().__init__()
+
+        self.features = nn.Sequential(
+
+        # Block 1
+        nn.Conv2d(1, 32, 3, padding=1),
+        nn.BatchNorm2d(32),
+        nn.ReLU(),
+
+        nn.Conv2d(32, 32, 3, padding=1),
+        nn.BatchNorm2d(32),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2),
+
+        # Block 2
+        nn.Conv2d(32, 64, 3, padding=1),
+        nn.BatchNorm2d(64),
+        nn.ReLU(),
+
+        nn.Conv2d(64, 64, 3, padding=1),
+        nn.BatchNorm2d(64),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2),
+
+        # Block 3
+        nn.Conv2d(64, 128, 3, padding=1),
+        nn.BatchNorm2d(128),
+        nn.ReLU(),
+
+        nn.Conv2d(128, 128, 3, padding=1),
+        nn.BatchNorm2d(128),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2),
+
+        # Block 4
+        nn.Conv2d(128, 256, 3, padding=1),
+        nn.BatchNorm2d(256),
+        nn.ReLU(),
+
+        nn.Conv2d(256, 256, 3, padding=1),
+        nn.BatchNorm2d(256),
+        nn.ReLU(),
+
+        nn.MaxPool2d(kernel_size=2, stride=2)
+    )
+
+        self.classifier = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+
+            nn.Linear(256, 128),
+            nn.BatchNorm1d(128),
+            nn.ReLU(),
+            nn.Dropout(dropout1),
+
+            nn.Linear(128, 64),
+            nn.BatchNorm1d(64),
+            nn.ReLU(),
+            nn.Dropout(dropout2),
+
+            nn.Linear(64, num_classes)
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x
+
+model = ComplexCNN().to(device)
+
+total_params = sum(
+    p.numel()
+    for p in model.parameters()
+)
+
+trainable_params = sum(
+    p.numel()
+    for p in model.parameters()
+    if p.requires_grad
+)
+
+print(
+    f"Total parameters: {total_params:,}"
+)
+
+print(
+    f"Trainable parameters: {trainable_params:,}"
+)
+
+--- d:/Study/industrial_visual_inspection/notebooks\07.ResNet.ipynb ---
+class MagneticTileDataset(Dataset):
+
+    def __init__(
+        self,
+        image_paths,
+        labels,
+        transform=None
+    ):
+
+        self.image_paths = image_paths
+        self.labels = labels
+        self.transform = transform
+
+    def __len__(self):
+
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+
+        image = Image.open(
+            self.image_paths[idx]
+        ).convert("L")
+
+        label = self.labels[idx]
+
+        if self.transform is not None:
+
+            image = self.transform(image)
+
+        return image, label
+
+
+train_dataset = MagneticTileDataset(
+    train_paths,
+    train_labels,
+    train_transform
+)
+
+val_dataset = MagneticTileDataset(
+    val_paths,
+    val_labels,
+    val_test_transform
+)
+
+test_dataset = MagneticTileDataset(
+    test_paths,
+    test_labels,
+    val_test_transform
+)
+weights = models.ResNet18_Weights.DEFAULT
+
+model = models.resnet18(
+    weights=weights
+)
+weights = models.ResNet18_Weights.DEFAULT
+
+model_partial = models.resnet18(
+    weights=weights
+)
+
+model_partial.fc = nn.Linear(
+    model_partial.fc.in_features,
+    NUM_CLASSES
+)
+
+# Freeze Everything First
+for parameter in model_partial.parameters():
+    parameter.requires_grad = False
+
+# Unfreeze Only Layer 4 and Classifier Layer
+for parameter in model_partial.layer4.parameters():
+    parameter.requires_grad = True
+
+for parameter in model_partial.fc.parameters():
+    parameter.requires_grad = True
+
+model_partial = model_partial.to(device)
+
+# Check Total Trainable Parameters
+trainable_params = sum(
+    p.numel()
+    for p in model_partial.parameters()
+    if p.requires_grad
+)
+
+total_params = sum(
+    p.numel()
+    for p in model_partial.parameters()
+)
+
+print(f"Total parameters: {total_params:,}")
+print(f"Trainable parameters: {trainable_params:,}")
+weights = models.ResNet18_Weights.DEFAULT
+
+model_partial3_4 = models.resnet18(
+    weights=weights
+)
+
+model_partial3_4.fc = nn.Linear(
+    model_partial.fc.in_features,
+    NUM_CLASSES
+)
+
+# Freeze Everything First
+for parameter in model_partial3_4.parameters():
+    parameter.requires_grad = False
+
+# Unfreeze Layer 3 and Layer 4 and Classifier Layer
+for parameter in model_partial3_4.layer3.parameters():
+    parameter.requires_grad = True
+
+for parameter in model_partial3_4.layer4.parameters():
+    parameter.requires_grad = True
+
+for parameter in model_partial3_4.fc.parameters():
+    parameter.requires_grad = True
+
+model_partial3_4 = model_partial3_4.to(device)
+
+# Check Total Trainable Parameters
+trainable_params = sum(
+    p.numel()
+    for p in model_partial3_4.parameters()
+    if p.requires_grad
+)
+
+total_params = sum(
+    p.numel()
+    for p in model_partial3_4.parameters()
+)
+
+print(f"Total parameters: {total_params:,}")
+print(f"Trainable parameters: {trainable_params:,}")
+
+--- d:/Study/industrial_visual_inspection/notebooks\08.EfficientNet.ipynb ---
+class MagneticTileDataset(Dataset):
+
+    def __init__(
+        self,
+        image_paths,
+        labels,
+        transform=None
+    ):
+
+        self.image_paths = image_paths
+        self.labels = labels
+        self.transform = transform
+
+    def __len__(self):
+
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+
+        image = Image.open(
+            self.image_paths[idx]
+        ).convert("L")
+
+        label = self.labels[idx]
+
+        if self.transform is not None:
+
+            image = self.transform(image)
+
+        return image, label
+
+
+train_dataset = MagneticTileDataset(
+    train_paths,
+    train_labels,
+    train_transform
+)
+
+val_dataset = MagneticTileDataset(
+    val_paths,
+    val_labels,
+    val_test_transform
+)
+
+test_dataset = MagneticTileDataset(
+    test_paths,
+    test_labels,
+    val_test_transform
+)
+
+
+train_class_counts = Counter(
+    train_labels
+)
+
+sample_weights = torch.tensor(
+    [
+        1.0 / train_class_counts[label]
+        for label in train_labels
+    ],
+    dtype=torch.double
+)
+
+train_sampler = WeightedRandomSampler(
+    weights=sample_weights,
+    num_samples=len(train_labels),
+    replacement=True
+)
+
+# DataLoaders
+
+train_loader = DataLoader(
+    train_dataset,
+    batch_size=BATCH_SIZE,
+    sampler=train_sampler,
+    num_workers=0
+)
+
+val_loader = DataLoader(
+    val_dataset,
+    batch_size=BATCH_SIZE,
+    shuffle=False,
+    num_workers=0
+)
+
+test_loader = DataLoader(
+    test_dataset,
+    batch_size=BATCH_SIZE,
+    shuffle=False,
+    num_workers=0
+)
+
+images, labels = next(
+    iter(train_loader)
+)
+
+print("Images:", images.shape)
+print("Labels:", labels.shape)
+print("Image dtype:", images.dtype)
+print("Label dtype:", labels.dtype)
+
+--- d:/Study/industrial_visual_inspection/notebooks\09.error_analysis.ipynb ---
+train_paths, temp_paths, train_labels, temp_labels = train_test_split(
+    image_paths,
+    labels,
+    test_size=0.30,
+    stratify=labels,
+    random_state=SEED
+)
+
+val_paths, test_paths, val_labels, test_labels = train_test_split(
+    temp_paths,
+    temp_labels,
+    test_size=0.50,
+    stratify=temp_labels,
+    random_state=SEED
+)
+
+print("Train:", len(train_paths))
+print("Validation:", len(val_paths))
+print("Test:", len(test_paths))
+
+test_distribution = Counter(test_labels)
+
+print("Test class distribution:\n")
+
+for class_idx, count in sorted(test_distribution.items()):
+    print(
+        f"{CLASS_NAMES[class_idx]:15s}: {count}"
+    )
+
+print("\nTest class percentages:\n")
+
+total_test = len(test_labels)
+
+for class_idx, count in sorted(test_distribution.items()):
+    percentage = (
+        count / total_test
+    ) * 100
+
+    print(
+        f"{CLASS_NAMES[class_idx]:15s}: "
+        f"{percentage:.2f}%"
+    )
+# Dataset Class
+class MagneticTileDataset(Dataset):
+
+    def __init__(
+        self,
+        image_paths,
+        labels,
+        transform=None
+    ):
+
+        self.image_paths = image_paths
+        self.labels = labels
+        self.transform = transform
+
+    def __len__(self):
+
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+
+        image = Image.open(
+            self.image_paths[idx]
+        ).convert("L")
+
+        label = self.labels[idx]
+
+        if self.transform is not None:
+
+            image = self.transform(image)
+
+        return image, label
+
+test_dataset = MagneticTileDataset(
+    test_paths,
+    test_labels,
+    val_test_transform
+)
+model_partial3_4 = models.resnet18(
+    weights=models.ResNet18_Weights.DEFAULT
+)
+
+# Replace the final classification layer
+model_partial3_4.fc = nn.Linear(
+    model_partial3_4.fc.in_features,
+    NUM_CLASSES
+)
+
+# Freeze the early layers
+for param in model_partial3_4.conv1.parameters():
+    param.requires_grad = False
+
+for param in model_partial3_4.layer1.parameters():
+    param.requires_grad = False
+
+for param in model_partial3_4.layer2.parameters():
+    param.requires_grad = False
+
+# Keep deeper layers trainable
+for param in model_partial3_4.layer3.parameters():
+    param.requires_grad = True
+
+for param in model_partial3_4.layer4.parameters():
+    param.requires_grad = True
+
+for param in model_partial3_4.fc.parameters():
+    param.requires_grad = True
+
+model_partial3_4 = model_partial3_4.to(device)
+errors_by_true_class = (
+    errors_df[
+        "true_class"
+    ]
+    .value_counts()
+    .reindex(
+        CLASS_NAMES,
+        fill_value=0
+    )
+)
+
+errors_by_true_class
+
+--- d:/Study/industrial_visual_inspection/notebooks\10.gradcam_explainability.ipynb ---
+train_paths, temp_paths, train_labels, temp_labels = train_test_split(
+    image_paths,
+    labels,
+    test_size=0.30,
+    stratify=labels,
+    random_state=SEED
+)
+
+val_paths, test_paths, val_labels, test_labels = train_test_split(
+    temp_paths,
+    temp_labels,
+    test_size=0.50,
+    stratify=temp_labels,
+    random_state=SEED
+)
+
+print("Train:", len(train_paths))
+print("Validation:", len(val_paths))
+print("Test:", len(test_paths))
+
+test_distribution = Counter(test_labels)
+
+print("Test class distribution:\n")
+
+for class_idx, count in sorted(test_distribution.items()):
+    print(
+        f"{CLASS_NAMES[class_idx]:15s}: {count}"
+    )
+
+print("\nTest class percentages:\n")
+
+total_test = len(test_labels)
+
+for class_idx, count in sorted(test_distribution.items()):
+    percentage = (
+        count / total_test
+    ) * 100
+
+    print(
+        f"{CLASS_NAMES[class_idx]:15s}: "
+        f"{percentage:.2f}%"
+    )
+# Dataset Class
+class MagneticTileDataset(Dataset):
+
+    def __init__(
+        self,
+        image_paths,
+        labels,
+        transform=None
+    ):
+
+        self.image_paths = image_paths
+        self.labels = labels
+        self.transform = transform
+
+    def __len__(self):
+
+        return len(self.image_paths)
+
+    def __getitem__(self, idx):
+
+        image = Image.open(
+            self.image_paths[idx]
+        ).convert("L")
+
+        label = self.labels[idx]
+
+        if self.transform is not None:
+
+            image = self.transform(image)
+
+        return image, label
+
+test_dataset = MagneticTileDataset(
+    test_paths,
+    test_labels,
+    val_test_transform
+)
+model_partial3_4 = models.resnet18(
+    weights=models.ResNet18_Weights.DEFAULT
+)
+
+# Replace the final classification layer
+model_partial3_4.fc = nn.Linear(
+    model_partial3_4.fc.in_features,
+    NUM_CLASSES
+)
+
+# Freeze the early layers
+for param in model_partial3_4.conv1.parameters():
+    param.requires_grad = False
+
+for param in model_partial3_4.layer1.parameters():
+    param.requires_grad = False
+
+for param in model_partial3_4.layer2.parameters():
+    param.requires_grad = False
+
+# Keep deeper layers trainable
+for param in model_partial3_4.layer3.parameters():
+    param.requires_grad = True
+
+for param in model_partial3_4.layer4.parameters():
+    param.requires_grad = True
+
+for param in model_partial3_4.fc.parameters():
+    param.requires_grad = True
+
+model_partial3_4 = model_partial3_4.to(device)
+# Check Total Trainable Parameters
+trainable_params = sum(
+    p.numel()
+    for p in model_partial3_4.parameters()
+    if p.requires_grad
+)
+
+total_params = sum(
+    p.numel()
+    for p in model_partial3_4.parameters()
+)
+
+print(f"Total parameters: {total_params:,}")
+print(f"Trainable parameters: {trainable_params:,}")
+# Load the Best Checkpoints
+checkpoint_path = (
+    PROJECT_ROOT
+    / "notebooks"
+    / "best_resnet18_partial3_4.pth"
+)
+
+model_partial3_4.load_state_dict(
+    torch.load(
+        checkpoint_path,
+        map_location=device
+    )
+)
+
+model_partial3_4.eval()
+
+print("Best ResNet18 Partial FT model loaded.")
+# Function To generate GradCam Results
+def generate_gradcam(
+    image_path,
+    model,
+    cam,
+    transform,
+    class_names,
+    device
+):
+
+    # Load original image
+    original_image = Image.open(
+        image_path
+    ).convert("L")
+
+    # Resize for display
+    display_image = original_image.resize(
+        (IMAGE_SIZE, IMAGE_SIZE)
+    )
+
+    # Convert grayscale image to RGB
+    rgb_image = np.array(
+        display_image
+    ).astype(np.float32) / 255.0
+
+    rgb_image = np.stack(
+        [rgb_image] * 3,
+        axis=-1
+    )
+
+    # Prepare model input
+    input_tensor = transform(
+        original_image
+    ).unsqueeze(0).to(device)
+
+    # Get prediction
+    model.eval()
+
+    with torch.no_grad():
+
+        output = model(
+            input_tensor
+        )
+
+        probabilities = torch.softmax(
+            output,
+            dim=1
+        )
+
+        predicted_class = (
+            probabilities.argmax(
+                dim=1
+            ).item()
+        )
+
+        confidence = (
+            probabilities[0, predicted_class]
+            .item()
+        )
+
+    # Target the predicted class
+    targets = [
+        ClassifierOutputTarget(
+            predicted_class
+        )
+    ]
+
+    # Generate CAM
+    grayscale_cam = cam(
+        input_tensor=input_tensor,
+        targets=targets
+    )[0]
+
+    # Overlay CAM on image
+    visualization = show_cam_on_image(
+        rgb_image,
+        grayscale_cam,
+        use_rgb=True
+    )
+
+    return (
+        display_image,
+        visualization,
+        predicted_class,
+        confidence
+    )
+    

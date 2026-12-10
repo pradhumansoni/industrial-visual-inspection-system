@@ -1,0 +1,1548 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{subcaption}
+\usepackage{bm}
+
+\setstretch{1.15}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    pdftitle={Industrial Visual Inspection System: Notebook Report},
+    pdfauthor={Pradhuman Kumar Soni},
+    pdfsubject={Computer Vision, Deep Learning, Industrial Defect Classification},
+    pdfkeywords={CNN, PyTorch, ResNet, EfficientNet, Grad-CAM, Magnetic Tile, Defect Detection},
+}
+
+% ============================================================================
+% FIGURE PLACEHOLDER COMMAND
+% Usage: \figurePlaceholder{filename}{caption}{label}
+% Replace with actual \includegraphics when figures are available.
+% ============================================================================
+\newcommand{\figurePlaceholder}[3]{%
+    \begin{figure}[H]
+        \centering
+        \fbox{\parbox{0.85\textwidth}{\centering\vspace{2em}%
+            \textbf{[FIGURE PLACEHOLDER]}\\[0.5em]%
+            \texttt{#1}\\[0.5em]%
+            \textit{#2}%
+            \vspace{2em}}}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+\begin{document}
+
+% ============================================================================
+% TITLE PAGE
+% ============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+
+    {\Huge\bfseries Industrial Visual Inspection System}\\[0.5cm]
+    {\LARGE Notebook Report}\\[1.5cm]
+
+    {\Large\itshape A Comprehensive Summary of Exploratory Analysis,\\
+    Statistical Investigations, and Deep Learning Experiments\\
+    Performed Across Notebooks 01--10}\\[2cm]
+
+    {\Large Pradhuman Kumar Soni}\\[0.5cm]
+    {\large \today}\\[3cm]
+
+    \vfill
+
+    {\large
+    \textbf{Project Philosophy}\\[0.3cm]
+    \textit{Think like a Research Scientist. Build like an ML Engineer.\\
+    Deploy like an MLOps Engineer.}}
+
+\end{titlepage}
+
+% ============================================================================
+% TABLE OF CONTENTS
+% ============================================================================
+\tableofcontents
+\clearpage
+
+% ============================================================================
+% SECTION 1: INTRODUCTION
+% ============================================================================
+\section{Introduction}
+
+\subsection{Project Overview}
+
+The Industrial Visual Inspection System is a research-grade project designed to automate surface defect detection on magnetic tiles using modern deep learning and rigorous statistical analysis. The project uses the \textbf{Magnetic Tile Surface Defect Dataset}, which contains grayscale inspection images of magnetic tiles belonging to six classes: five defect categories (\texttt{MT\_Blowhole}, \texttt{MT\_Break}, \texttt{MT\_Crack}, \texttt{MT\_Fray}, \texttt{MT\_Uneven}) and one defect-free category (\texttt{MT\_Free}).
+
+The project follows a systematic, evidence-driven workflow: every preprocessing decision, architecture choice, and evaluation conclusion is grounded in data investigation, statistical testing, or controlled experimentation.
+
+\subsection{Document Scope}
+
+This report summarizes the work performed across ten Jupyter notebooks that constitute the core research and experimentation pipeline. Notebooks~01--04 cover exploratory data analysis, statistical characterization, and data cleaning. Notebooks~05--10 cover deep learning model development, hyperparameter optimization, transfer learning, error analysis, and model explainability.
+
+\subsection{Dataset Summary}
+
+The dataset consists of \textbf{1,344 grayscale images} distributed across six classes:
+
+\begin{table}[H]
+    \centering
+    \caption{Dataset class distribution.}
+    \label{tab:class_distribution}
+    \begin{tabular}{lrrr}
+        \toprule
+        \textbf{Class} & \textbf{Count} & \textbf{Percentage} & \textbf{Category} \\
+        \midrule
+        MT\_Free     & 952  & 70.83\% & Defect-Free \\
+        MT\_Blowhole & 115  & 8.56\%  & Defect \\
+        MT\_Crack    & 57   & 4.24\%  & Defect \\
+        MT\_Break    & 85   & 6.32\%  & Defect \\
+        MT\_Uneven   & 93   & 6.92\%  & Defect \\
+        MT\_Fray     & 42   & 3.13\%  & Defect \\
+        \midrule
+        \textbf{Total} & \textbf{1,344} & \textbf{100\%} & --- \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Each image is paired with a pixel-level binary segmentation mask, enabling both classification and segmentation analyses.
+
+\clearpage
+
+% ============================================================================
+% SECTION 2: MATHEMATICAL PRELIMINARIES — EVALUATION METRICS
+% ============================================================================
+\section{Mathematical Preliminaries: Evaluation Metrics}
+
+Before presenting experimental results, we formally define the evaluation metrics used throughout this project. Let $K$ denote the number of classes. For a given class $k$, let $\text{TP}_k$, $\text{FP}_k$, $\text{TN}_k$, and $\text{FN}_k$ denote the true positives, false positives, true negatives, and false negatives, respectively.
+
+\subsection{Overall Accuracy}
+
+\begin{equation}
+    \text{Accuracy} = \frac{\text{Number of correct predictions}}{\text{Total number of predictions}} = \frac{\sum_{k=1}^{K} \text{TP}_k}{N}
+\end{equation}
+
+where $N$ is the total number of test samples. Accuracy can be misleading under class imbalance because a model predicting only the majority class achieves $\sim$70.83\% accuracy on this dataset.
+
+\subsection{Balanced Accuracy}
+
+\begin{equation}
+    \text{Balanced Accuracy} = \frac{1}{K} \sum_{k=1}^{K} \text{Recall}_k = \frac{1}{K} \sum_{k=1}^{K} \frac{\text{TP}_k}{\text{TP}_k + \text{FN}_k}
+\end{equation}
+
+Balanced accuracy computes the arithmetic mean of per-class recall values, giving equal weight to each class regardless of its size. This is the primary metric for evaluating performance under class imbalance.
+
+\subsection{Precision, Recall, and F1-Score}
+
+For each class $k$:
+
+\begin{equation}
+    \text{Precision}_k = \frac{\text{TP}_k}{\text{TP}_k + \text{FP}_k}, \qquad
+    \text{Recall}_k = \frac{\text{TP}_k}{\text{TP}_k + \text{FN}_k}
+\end{equation}
+
+The F1-score is the harmonic mean of precision and recall:
+
+\begin{equation}
+    \text{F1}_k = \frac{2 \cdot \text{Precision}_k \cdot \text{Recall}_k}{\text{Precision}_k + \text{Recall}_k} = \frac{2\,\text{TP}_k}{2\,\text{TP}_k + \text{FP}_k + \text{FN}_k}
+\end{equation}
+
+\subsection{Macro F1-Score}
+
+\begin{equation}
+    \text{Macro F1} = \frac{1}{K} \sum_{k=1}^{K} \text{F1}_k
+\end{equation}
+
+Macro F1 averages the F1-score across all classes without weighting by class frequency, thereby treating minority classes equally. This is the optimization objective used during hyperparameter tuning.
+
+\subsection{Matthews Correlation Coefficient (MCC)}
+
+For the multiclass setting, MCC is computed from the confusion matrix $\mathbf{C} \in \mathbb{R}^{K \times K}$ as:
+
+\begin{equation}
+    \text{MCC} = \frac{
+        c \cdot s - \sum_{k=1}^{K} p_k \cdot t_k
+    }{
+        \sqrt{s^2 - \sum_{k=1}^{K} p_k^2}\;\sqrt{s^2 - \sum_{k=1}^{K} t_k^2}
+    }
+\end{equation}
+
+where $c = \sum_{k=1}^{K} C_{kk}$ is the total number of correctly predicted samples, $s = \sum_{i,j} C_{ij} = N$ is the total number of samples, $p_k = \sum_{i=1}^{K} C_{ki}$ is the number of times class $k$ was predicted, and $t_k = \sum_{i=1}^{K} C_{ik}$ is the number of times class $k$ truly occurred.
+
+MCC ranges from $-1$ (total disagreement) through $0$ (random prediction) to $+1$ (perfect prediction). Unlike accuracy, MCC accounts for the full confusion matrix and is robust to class imbalance, making it a preferred single-number summary of multiclass classification quality.
+
+\clearpage
+
+% ============================================================================
+% SECTION 3: NOTEBOOK 01 — DATASET UNDERSTANDING
+% ============================================================================
+\section{Notebook 01 --- Dataset Understanding}
+
+\subsection{Objective}
+
+To thoroughly investigate the Magnetic Tile Surface Defect Dataset from a statistical, engineering, and practical perspective before developing any preprocessing pipeline or deep learning model. Every engineering decision should be supported by evidence obtained from systematic data investigation.
+
+\subsection{Research Question RQ-01: Dataset Organization}
+
+\textbf{Question:} Does the physical organization of the dataset accurately represent its logical organization, and can it support a reliable computer vision pipeline?
+
+\subsubsection{Observations}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{O-001:} The dataset is organized into six separate class directories, each containing an \texttt{Imgs} folder with original grayscale images (\texttt{.jpg}) and segmentation masks (\texttt{.png}).
+    \item \textbf{O-002:} A one-to-one correspondence was verified between JPG images and PNG masks for every class.
+    \item \textbf{O-003:} The dataset supports multiple tasks beyond classification: semantic segmentation, geometric defect analysis, and texture analysis.
+\end{itemize}
+
+\subsection{Research Question RQ-02: Duplicate Detection}
+
+\textbf{Question:} Does the dataset contain exact duplicate images that could bias model training or evaluation?
+
+\subsubsection{Method}
+
+MD5 hashing was used to check for exact binary duplicates. The MD5 hash function $h: \{0,1\}^* \to \{0,1\}^{128}$ maps an input of arbitrary length to a fixed 128-bit digest. Two files $f_1, f_2$ satisfying $h(f_1) = h(f_2)$ are overwhelmingly likely to be byte-for-byte identical.
+
+\subsubsection{Observation}
+No exact duplicate images were found in the dataset. This confirms that the dataset is free from trivial data leakage due to duplicated samples.
+
+\subsection{Research Question RQ-03: Class Imbalance Analysis}
+
+\textbf{Question:} How severe is the class imbalance, and what are its statistical and engineering implications?
+
+\subsubsection{Key Observations}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{O-007.1:} MT\_Free alone represents \textbf{70.83\%} of the entire dataset, indicating heavy dominance of defect-free samples.
+    \item \textbf{O-007.2:} The remaining five defect classes collectively account for only 29.17\% of the dataset.
+    \item \textbf{O-007.3:} The smallest class (MT\_Fray) contributes only 3.13\%, creating an imbalance ratio exceeding 22:1 relative to the majority class.
+\end{itemize}
+
+\subsubsection{Statistical Validation: Chi-Square Goodness-of-Fit Test}
+
+The Chi-Square Goodness-of-Fit test evaluates whether the observed class frequencies differ significantly from a theoretical expected distribution. Here, the expected distribution is uniform (i.e., each class is equally likely).
+
+\textbf{Hypotheses:}
+\begin{itemize}[leftmargin=2em]
+    \item $H_0$: The observed class frequencies do not differ significantly from a uniform class distribution, i.e., $p_1 = p_2 = \cdots = p_K = \frac{1}{K}$.
+    \item $H_1$: At least one class frequency differs significantly from the uniform expectation.
+\end{itemize}
+
+\textbf{Test Statistic:}
+
+Under $H_0$, each class has an expected count of $E_k = N / K$. The Chi-Square statistic is:
+
+\begin{equation}
+    \chi^2 = \sum_{k=1}^{K} \frac{(O_k - E_k)^2}{E_k}
+    \label{eq:chi_square}
+\end{equation}
+
+where $O_k$ is the observed count for class $k$ and $E_k = N/K = 1344/6 = 224$ is the expected count under the uniform hypothesis.
+
+Under $H_0$, this statistic follows a $\chi^2$ distribution with $K - 1 = 5$ degrees of freedom:
+
+\begin{equation}
+    \chi^2 \sim \chi^2_{K-1}
+\end{equation}
+
+\textbf{Decision Rule:} Reject $H_0$ if $\chi^2 > \chi^2_{\alpha, K-1}$ or equivalently if $p\text{-value} < \alpha$, where $\alpha = 0.05$.
+
+\textbf{Result:} $p \ll 0.05$. The null hypothesis was rejected with overwhelming statistical evidence. The class frequencies do \textbf{not} follow a uniform distribution.
+
+\subsubsection{Engineering Risks Identified}
+
+\begin{enumerate}[leftmargin=2em]
+    \item A model trained with standard cross-entropy loss may become biased toward predicting the majority class.
+    \item Overall accuracy may become misleading; a classifier can achieve $\sim$71\% accuracy by always predicting MT\_Free.
+    \item Minority classes may require weighted loss functions, targeted augmentation, balanced sampling, or specialized evaluation metrics.
+\end{enumerate}
+
+\subsection{Research Question RQ-05: Visual Inspection of Defect Classes}
+
+\textbf{Question:} Are the defect classes visually distinguishable, and what characteristics differentiate them?
+
+\figurePlaceholder{01\_class\_sample\_grid.png}{Representative samples from each of the six defect classes with their corresponding segmentation masks.}{fig:class_samples}
+
+\subsubsection{Class-Wise Visual Observations}
+
+\begin{description}[leftmargin=2em]
+    \item[MT\_Free:] No obvious surface defects. Masks are completely black. Natural manufacturing textures and minor scratches are present but do not represent defects.
+    \item[MT\_Blowhole:] Small, localized dark spots occupying a very small fraction of the image area. Masks accurately isolate the defects.
+    \item[MT\_Break:] Large, irregular structural failures, frequently located near image boundaries. Segmentation masks closely follow the damaged regions.
+    \item[MT\_Crack:] Thin, elongated structures. Low contrast relative to the surrounding surface, making them challenging to detect.
+    \item[MT\_Fray:] Diffuse, textured defects covering larger areas with irregular boundaries.
+    \item[MT\_Uneven:] Broad intensity variations spanning large regions. Boundaries are gradual and less well-defined than other defect types.
+\end{description}
+
+\subsection{Engineering Risk Assessment}
+
+\begin{table}[H]
+    \centering
+    \caption{Initial engineering risk assessment from Notebook 01.}
+    \label{tab:risk_assessment}
+    \begin{tabular}{llp{6cm}}
+        \toprule
+        \textbf{Risk} & \textbf{Impact} & \textbf{Remarks} \\
+        \midrule
+        Severe class imbalance       & High   & MT\_Free dominates the dataset \\
+        Small localized defects      & High   & Blowholes and cracks occupy very small image regions \\
+        Large defect variability     & Medium & Fray and Uneven exhibit considerable size/shape variation \\
+        Boundary-located defects     & Medium & Breaks may be partially cropped \\
+        Similar surface textures     & Medium & Normal texture variations may resemble subtle defects \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\clearpage
+
+% ============================================================================
+% SECTION 4: NOTEBOOK 02 — STATISTICAL ANALYSIS OF GRAYSCALE IMAGES
+% ============================================================================
+\section{Notebook 02 --- Statistical Analysis of Original Grayscale Images}
+
+\subsection{Objective}
+
+To quantitatively analyze the statistical characteristics of the original grayscale inspection images to identify properties that directly influence preprocessing decisions, model design, and training strategies.
+
+\subsection{Scope}
+
+This notebook analyzes only the original grayscale images (\texttt{.jpg}). Segmentation masks are investigated separately in Notebook~03. The following investigations were conducted:
+
+\begin{table}[H]
+    \centering
+    \caption{Statistical investigations performed in Notebook 02.}
+    \label{tab:nb02_investigations}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{ID} & \textbf{Investigation} & \textbf{Purpose} \\
+        \midrule
+        RQ-006.1 & Image dimensions         & Resize strategy \\
+        RQ-006.2 & Pixel intensity distribution & Normalization \\
+        RQ-006.3 & Brightness analysis      & Illumination correction \\
+        RQ-006.4 & Contrast analysis        & Histogram equalization? \\
+        RQ-006.5 & Sharpness analysis       & Focus quality \\
+        RQ-006.6 & Per-class brightness     & Class-specific bias? \\
+        RQ-006.7 & Per-class contrast       & Class-specific bias? \\
+        RQ-006.8 & Per-class sharpness      & Class-specific bias? \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{RQ-006.1: Image Dimensions and Aspect Ratios}
+
+\begin{itemize}[leftmargin=2em]
+    \item The dataset contains \textbf{1,225 unique image resolutions} across 1,344 images (91.15\% unique).
+    \item Aspect ratios range from \textbf{0.356 to 2.678}, indicating highly variable image geometry.
+    \item \textbf{Engineering Decision:} Resizing to a fixed input size is mandatory before model training. Center-cropping is inappropriate because defects may be located near image boundaries.
+\end{itemize}
+
+\figurePlaceholder{02\_image\_dimension\_distribution.png}{Distribution of image widths, heights, and aspect ratios across the dataset.}{fig:dimensions}
+
+\subsection{RQ-006.2: Pixel Intensity Distribution}
+
+\begin{itemize}[leftmargin=2em]
+    \item The pixel intensity distribution is unimodal, concentrated between \textbf{50 and 150}.
+    \item A noticeable spike exists at intensity \textbf{255}, likely from saturated pixels.
+    \item Images predominantly occupy mid-tone grayscale intensities.
+\end{itemize}
+
+\figurePlaceholder{02\_pixel\_intensity\_histogram.png}{Aggregated pixel intensity histogram across all original grayscale images.}{fig:pixel_intensity}
+
+\subsection{RQ-006.3: Brightness Analysis}
+
+Image brightness is quantified as the mean pixel intensity of the image:
+
+\begin{equation}
+    \bar{I} = \frac{1}{H \times W} \sum_{i=1}^{H} \sum_{j=1}^{W} I(i, j)
+    \label{eq:brightness}
+\end{equation}
+
+where $I(i,j)$ is the pixel intensity at position $(i,j)$ and $H \times W$ are the image dimensions.
+
+\textbf{Observation:} Average brightness varies from \textbf{49.00 to 221.86}, with most images between 70 and 150, indicating noticeable but manageable illumination differences across the dataset.
+
+\subsection{RQ-006.4: Contrast Analysis (RMS Contrast)}
+
+Image contrast is measured using Root Mean Square (RMS) contrast, which quantifies the overall intensity variation:
+
+\begin{equation}
+    C_{\text{RMS}} = \sqrt{\frac{1}{H \times W} \sum_{i=1}^{H} \sum_{j=1}^{W} \bigl(I(i,j) - \bar{I}\bigr)^2}
+    \label{eq:rms_contrast}
+\end{equation}
+
+This is equivalent to the standard deviation of pixel intensities. RMS contrast was chosen over Michelson or Weber contrast because it is appropriate for natural grayscale images and measures global intensity variation.
+
+\textbf{Observation:} RMS contrast ranges from \textbf{9.55 to 61.24}, with most images concentrated between 20 and 40, indicating relatively consistent contrast across the dataset.
+
+\subsection{RQ-006.5: Sharpness Analysis (Variance of Laplacian)}
+
+Image sharpness is estimated using the \textbf{Variance of the Laplacian}, a widely used focus measure in computer vision.
+
+\subsubsection{The Laplacian Operator}
+
+The Laplacian operator $\nabla^2$ is a second-order differential operator that measures the rate of change of intensity gradients:
+
+\begin{equation}
+    \nabla^2 f(x,y) = \frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2}
+    \label{eq:laplacian_continuous}
+\end{equation}
+
+In the discrete domain, this is approximated using the convolution kernel:
+
+\begin{equation}
+    \mathbf{L} =
+    \begin{bmatrix}
+        0 & 1 & 0 \\
+        1 & -4 & 1 \\
+        0 & 1 & 0
+    \end{bmatrix}
+    \label{eq:laplacian_kernel}
+\end{equation}
+
+The Laplacian response image is $\mathcal{L}(i,j) = (\mathbf{L} * I)(i,j)$.
+
+\subsubsection{Variance of Laplacian as a Sharpness Measure}
+
+The sharpness of an image is then quantified as the variance of the Laplacian response:
+
+\begin{equation}
+    \text{VoL}(I) = \text{Var}\bigl[\mathcal{L}(i,j)\bigr] = \frac{1}{HW} \sum_{i,j} \bigl(\mathcal{L}(i,j) - \bar{\mathcal{L}}\bigr)^2
+    \label{eq:vol}
+\end{equation}
+
+Higher values indicate sharper images with more high-frequency content (i.e., strong edges), while lower values suggest blur or smooth textures.
+
+\textbf{Observation:} Manual inspection of images with the lowest and highest sharpness values confirmed that no defects were obscured by blur.
+
+\figurePlaceholder{02\_brightness\_contrast\_sharpness\_boxplots.png}{Box plots of image brightness (mean intensity), RMS contrast, and Laplacian variance (sharpness) across all images.}{fig:bcs}
+
+\subsection{RQ-006.6--006.8: Per-Class Statistical Comparisons}
+
+Three statistical tests were conducted to determine whether brightness, contrast, and sharpness differ significantly across the six defect classes.
+
+\subsubsection{The Kruskal--Wallis H Test}
+
+The Kruskal--Wallis H test is a non-parametric alternative to one-way ANOVA, appropriate when the data may not satisfy the normality assumption. It tests whether multiple independent samples originate from the same distribution.
+
+\textbf{Hypotheses (for each image property):}
+\begin{itemize}[leftmargin=2em]
+    \item $H_0$: The distributions of the image property are identical across all $K$ classes:
+    \[
+        F_1(x) = F_2(x) = \cdots = F_K(x)
+    \]
+    \item $H_1$: At least one class exhibits a different distribution.
+\end{itemize}
+
+\textbf{Procedure:}
+\begin{enumerate}[leftmargin=2em]
+    \item Pool all $N$ observations across all $K$ groups and assign ranks $R_i$ from 1 to $N$.
+    \item For each group $k$ with $n_k$ observations, compute the mean rank $\bar{R}_k = \frac{1}{n_k}\sum_{i \in \text{group}\,k} R_i$.
+    \item Compute the overall mean rank $\bar{R} = (N + 1)/2$.
+\end{enumerate}
+
+\textbf{Test Statistic:}
+
+\begin{equation}
+    H = \frac{12}{N(N+1)} \sum_{k=1}^{K} n_k \bigl(\bar{R}_k - \bar{R}\bigr)^2
+    \label{eq:kruskal_wallis}
+\end{equation}
+
+Under $H_0$ and for sufficiently large sample sizes, $H$ follows a $\chi^2$ distribution with $K - 1$ degrees of freedom:
+
+\begin{equation}
+    H \;\overset{\text{approx}}{\sim}\; \chi^2_{K-1}
+\end{equation}
+
+\textbf{Results:}
+
+\begin{table}[H]
+    \centering
+    \caption{Kruskal--Wallis test results for per-class image properties.}
+    \label{tab:kruskal_wallis}
+    \begin{tabular}{lccp{5.5cm}}
+        \toprule
+        \textbf{Property} & \textbf{$p$-value} & \textbf{Significant?} & \textbf{Interpretation} \\
+        \midrule
+        Brightness & $>0.05$  & No  & Brightness is independent of defect class \\
+        Contrast   & $>0.05$  & No  & Contrast is independent of defect class \\
+        Sharpness  & $0.000153$ & Yes & At least one class differs significantly \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection{Dunn's Post-Hoc Test for Sharpness}
+
+Since the Kruskal--Wallis test for sharpness was significant, Dunn's post-hoc test was applied to identify which specific class pairs differ. Dunn's test performs pairwise comparisons of mean ranks.
+
+\textbf{For each pair of groups $(i, j)$:}
+
+The test statistic is:
+
+\begin{equation}
+    z_{ij} = \frac{\bar{R}_i - \bar{R}_j}{\sigma_{ij}}, \qquad
+    \sigma_{ij} = \sqrt{\left(\frac{N(N+1)}{12}\right)\left(\frac{1}{n_i} + \frac{1}{n_j}\right)}
+    \label{eq:dunn}
+\end{equation}
+
+where $\bar{R}_i$ and $\bar{R}_j$ are the mean ranks for groups $i$ and $j$, and $n_i$, $n_j$ are the respective sample sizes. The $p$-values are adjusted using the \textbf{Holm--Bonferroni correction} to control the family-wise error rate across all $\binom{K}{2}$ pairwise comparisons.
+
+\textbf{Result:} \textbf{MT\_Fray is the only class with significantly different sharpness}. This is attributable to fray defects occupying larger regions, producing stronger edges and more high-frequency content, naturally resulting in higher Laplacian variance values.
+
+\textbf{Engineering Insight:} The sharpness difference is driven by defect morphology rather than acquisition artifacts. No sharpness-based preprocessing is required.
+
+\subsection{Notebook Conclusions}
+
+\begin{enumerate}[leftmargin=2em]
+    \item Image resizing is a mandatory preprocessing step due to highly variable dimensions.
+    \item Global pixel characteristics are consistent. No brightness normalization or contrast enhancement is needed.
+    \item Per-class statistical homogeneity (brightness, contrast) confirms that models must learn from \textit{local defect features} rather than global image properties.
+    \item The sharpness difference for MT\_Fray is a morphological characteristic, not an artifact.
+\end{enumerate}
+
+\clearpage
+
+% ============================================================================
+% SECTION 5: NOTEBOOK 03 — DEFECT MASK ANALYSIS
+% ============================================================================
+\section{Notebook 03 --- Defect Mask Analysis}
+
+\subsection{Objective}
+
+To comprehensively analyze the geometric and morphological properties of the annotated defect masks to characterize defect size, shape, and structural complexity across the five defect classes.
+
+\subsection{Chapter 1: Defect Size Analysis}
+
+\subsubsection{RQ-007.0: Mask Dataset Characteristics}
+
+\begin{itemize}[leftmargin=2em]
+    \item Masks are binary images with \textbf{0} (background) and \textbf{255} (defect).
+    \item MT\_Free masks are entirely black (no annotated defect regions).
+    \item Four MT\_Uneven samples contained empty masks despite being labeled as defective; these were excluded from subsequent mask-based analyses.
+\end{itemize}
+
+\subsubsection{RQ-007.1: Defect Coverage}
+
+Defect coverage quantifies the proportion of the image occupied by the annotated defect:
+
+\begin{equation}
+    \text{Coverage}(\%) = \frac{\text{Number of foreground pixels}}{\text{Total number of pixels}} \times 100 = \frac{\sum_{i,j} \mathbb{1}[M(i,j) = 255]}{H \times W} \times 100
+    \label{eq:coverage}
+\end{equation}
+
+where $M(i,j)$ is the binary mask value at pixel $(i,j)$ and $\mathbb{1}[\cdot]$ is the indicator function.
+
+\textbf{Observations:}
+\begin{itemize}[leftmargin=2em]
+    \item Defect coverage exhibits a \textbf{highly right-skewed distribution}.
+    \item Median defect coverage: \textbf{0.566\%}; Mean: \textbf{8.955\%}.
+    \item Coverage ranges from nearly 0\% to approximately 50\%.
+    \item Most defects are small while a few occupy a large portion of the image.
+\end{itemize}
+
+\figurePlaceholder{03\_defect\_coverage\_histogram.png}{Distribution of defect coverage (percentage of image area occupied by defect) across all defective samples.}{fig:defect_coverage}
+
+\subsubsection{RQ-007.2: Class-Wise Defect Coverage Comparison}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{MT\_Blowhole} and \textbf{MT\_Crack}: smallest coverage, most defects $<$1\% of image area.
+    \item \textbf{MT\_Fray} and \textbf{MT\_Uneven}: considerably larger defect regions.
+    \item \textbf{MT\_Break}: generally small but with large outliers.
+\end{itemize}
+
+\figurePlaceholder{03\_defect\_coverage\_per\_class\_boxplot.png}{Box plot comparing defect coverage distributions across the five defect classes.}{fig:coverage_per_class}
+
+\subsection{Chapter 2: Defect Geometry Analysis}
+
+\subsubsection{RQ-008: Bounding Box Analysis}
+
+The bounding box is defined as the minimum enclosing axis-aligned rectangle $[x_{\min}, x_{\max}] \times [y_{\min}, y_{\max}]$ of all foreground pixels. Its width, height, and area are:
+
+\begin{equation}
+    W_{\text{bb}} = x_{\max} - x_{\min} + 1, \qquad
+    H_{\text{bb}} = y_{\max} - y_{\min} + 1, \qquad
+    A_{\text{bb}} = W_{\text{bb}} \times H_{\text{bb}}
+    \label{eq:bbox}
+\end{equation}
+
+\textbf{Observations:}
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{MT\_Blowhole}: smallest bounding boxes (highly localized defects).
+    \item \textbf{MT\_Crack}: narrow but relatively tall bounding boxes (elongated structures).
+    \item \textbf{MT\_Break}: substantial variability in bounding box dimensions.
+    \item \textbf{MT\_Fray} and \textbf{MT\_Uneven}: largest bounding boxes.
+\end{itemize}
+
+\figurePlaceholder{03\_bounding\_box\_width\_height\_distributions.png}{Distributions of bounding box width, height, and area for each defect class.}{fig:bounding_boxes}
+
+\subsection{Chapter 3: Defect Shape Analysis}
+
+\subsubsection{RQ-009.1: Connected Components}
+
+Connected component analysis identifies the number of distinct contiguous defect regions in each mask. A connected component is a maximal set of foreground pixels where each pixel is reachable from any other pixel in the set via a path of 8-connected neighbours.
+
+\textbf{Observation:} Most masks contain one dominant connected defect region. Additional components were typically isolated one-pixel annotation fragments rather than separate defects.
+
+\subsubsection{RQ-009.2: Perimeter}
+
+The perimeter $P$ is the total boundary length of the defect, computed as the number of pixels on the contour of the connected component. For discrete images, the perimeter is approximated using contour tracing algorithms.
+
+MT\_Blowhole exhibits the smallest perimeters (compact boundaries), while MT\_Fray and MT\_Uneven have the largest perimeters (complex boundaries).
+
+\subsubsection{RQ-009.3: Circularity}
+
+Circularity is a dimensionless shape descriptor that measures how closely a shape resembles a perfect circle:
+
+\begin{equation}
+    C = \frac{4\pi A}{P^2}
+    \label{eq:circularity}
+\end{equation}
+
+where $A$ is the defect area (number of foreground pixels) and $P$ is the perimeter. A perfect circle yields $C = 1$, while elongated or irregular shapes produce $C \ll 1$.
+
+\textbf{Observations:}
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{MT\_Blowhole}: highest circularity (compact, approximately circular), with many samples approaching $C = 1.0$.
+    \item \textbf{MT\_Crack}: lowest circularity (long, thin structures with large perimeters relative to area).
+    \item \textbf{MT\_Break}, \textbf{MT\_Fray}, \textbf{MT\_Uneven}: intermediate and variable circularity.
+\end{itemize}
+
+\subsubsection{RQ-009.4: Eccentricity}
+
+Eccentricity quantifies the elongation of a defect by fitting an ellipse to the defect region. Given the fitted ellipse with semi-major axis $a$ and semi-minor axis $b$ (where $a \geq b$), eccentricity is defined as:
+
+\begin{equation}
+    e = \sqrt{1 - \frac{b^2}{a^2}}
+    \label{eq:eccentricity}
+\end{equation}
+
+The value ranges from $e = 0$ (perfect circle) to $e \to 1$ (infinitely elongated ellipse).
+
+\textbf{Observations:}
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{MT\_Crack}: eccentricity approaching $1.0$ (extremely elongated).
+    \item \textbf{MT\_Blowhole}: lowest eccentricity (compact, near-circular).
+    \item \textbf{MT\_Break}: predominantly high eccentricity but with considerable variability.
+\end{itemize}
+
+\figurePlaceholder{03\_circularity\_eccentricity\_per\_class.png}{Class-wise box plots of circularity and eccentricity shape descriptors.}{fig:shape_descriptors}
+
+\subsection{Chapter 4: Geometric Feature Correlations}
+
+\subsubsection{Pearson Correlation Coefficient}
+
+Pearson correlation measures the strength and direction of \textbf{linear} relationships between two variables $X$ and $Y$:
+
+\begin{equation}
+    r_{XY} = \frac{\sum_{i=1}^{n}(X_i - \bar{X})(Y_i - \bar{Y})}{\sqrt{\sum_{i=1}^{n}(X_i - \bar{X})^2}\;\sqrt{\sum_{i=1}^{n}(Y_i - \bar{Y})^2}}
+    \label{eq:pearson}
+\end{equation}
+
+\subsubsection{Spearman Rank Correlation Coefficient}
+
+Spearman correlation measures the strength of \textbf{monotonic} relationships by computing Pearson correlation on the ranks of the data:
+
+\begin{equation}
+    \rho_s = 1 - \frac{6 \sum_{i=1}^{n} d_i^2}{n(n^2 - 1)}
+    \label{eq:spearman}
+\end{equation}
+
+where $d_i = \text{rank}(X_i) - \text{rank}(Y_i)$ is the difference in ranks for the $i$-th observation. Spearman correlation is more robust to outliers and does not assume linearity.
+
+\textbf{Observations:}
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Defect Coverage}, \textbf{Bounding Box Area}, and \textbf{Perimeter} are strongly positively correlated (size-related features).
+    \item \textbf{Circularity} and \textbf{Eccentricity} are negatively correlated (compact shapes have low elongation and vice versa).
+    \item Spearman correlations are generally stronger, indicating monotonic but not strictly linear relationships.
+\end{itemize}
+
+\figurePlaceholder{03\_correlation\_heatmap\_pearson.png}{Pearson correlation heatmap of extracted geometric descriptors.}{fig:pearson_corr}
+
+\figurePlaceholder{03\_correlation\_heatmap\_spearman.png}{Spearman correlation heatmap of extracted geometric descriptors.}{fig:spearman_corr}
+
+\subsection{Key Findings}
+
+Defect classes exhibit distinct geometric characteristics beyond simple defect size. MT\_Blowhole defects are small, compact, and circular; MT\_Crack defects are elongated and narrow; MT\_Fray and MT\_Uneven occupy larger, more complex regions; and MT\_Break shows the highest geometric variability.
+
+\clearpage
+
+% ============================================================================
+% SECTION 6: NOTEBOOK 04 — IMAGE DATA CLEANING
+% ============================================================================
+\section{Notebook 04 --- Image Data Cleaning}
+
+\subsection{Objective}
+
+To determine whether any images in the dataset should be removed due to misclassification or extreme quality problems before model training.
+
+\subsection{Cleaning Criteria}
+
+A strict removal boundary was defined upfront:
+
+\begin{quote}
+    \textit{We will remove an image only if:}
+    \begin{enumerate}[leftmargin=2em]
+        \item The assigned defect is clearly not present, \textbf{or}
+        \item The image is clearly unusable because of an extreme quality problem.
+    \end{enumerate}
+    \textit{Everything else stays---including small, subtle, low-contrast, and boundary defects.}
+\end{quote}
+
+\subsection{Method}
+
+Image-level statistics (brightness, contrast, sharpness) computed in Notebook~02 were used to identify extreme outliers. For each statistical measure, images in the extreme tails of the distribution were flagged and manually inspected to verify whether they were correctly labeled and usable.
+
+\figurePlaceholder{04\_extreme\_value\_inspection\_grid.png}{Grid of images with extreme statistical values (brightness, contrast, sharpness) inspected during the data cleaning process.}{fig:extreme_values}
+
+\subsection{Conclusion}
+
+\begin{quote}
+    \textbf{After manual inspection of all extreme cases, no image was found to be misclassified or unusable. The original dataset is retained in its entirety for model training.}
+\end{quote}
+
+This is a critical finding: it confirms that the dataset quality is sufficient for direct use and that no data-cleaning-induced bias will be introduced into subsequent experiments.
+
+\clearpage
+
+% ============================================================================
+% SECTION 7: MATHEMATICAL FOUNDATIONS OF DEEP LEARNING
+% ============================================================================
+\section{Mathematical Foundations of Deep Learning}
+
+Before presenting the model experiments (Notebooks 05--08), we formally define the core mathematical operations used throughout the deep learning pipeline.
+
+\subsection{The Convolution Operation}
+
+Let $\mathbf{I} \in \mathbb{R}^{C_{\text{in}} \times H \times W}$ denote an input tensor with $C_{\text{in}}$ channels, height $H$, and width $W$. A convolutional layer applies $C_{\text{out}}$ learnable filters $\mathbf{K} \in \mathbb{R}^{C_{\text{out}} \times C_{\text{in}} \times m \times n}$ to produce an output feature map $\mathbf{O} \in \mathbb{R}^{C_{\text{out}} \times H' \times W'}$:
+
+\begin{equation}
+    O_{c_{\text{out}}}(i, j) = \sum_{c_{\text{in}}=1}^{C_{\text{in}}} \sum_{u=0}^{m-1} \sum_{v=0}^{n-1} I_{c_{\text{in}}}(i \cdot S + u,\; j \cdot S + v) \cdot K_{c_{\text{out}}, c_{\text{in}}}(u, v) + b_{c_{\text{out}}}
+    \label{eq:convolution}
+\end{equation}
+
+where $S$ is the stride and $b_{c_{\text{out}}}$ is the bias term for the $c_{\text{out}}$-th filter. The output spatial dimensions are:
+
+\begin{equation}
+    H' = \left\lfloor \frac{H + 2P - m}{S} \right\rfloor + 1, \qquad
+    W' = \left\lfloor \frac{W + 2P - n}{S} \right\rfloor + 1
+    \label{eq:output_dim}
+\end{equation}
+
+where $P$ is the padding size.
+
+\subsection{Batch Normalization}
+
+Batch Normalization (BN) normalizes layer activations across a mini-batch to reduce internal covariate shift. For a mini-batch $\mathcal{B} = \{x_1, \ldots, x_m\}$:
+
+\begin{equation}
+    \mu_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m} x_i, \qquad
+    \sigma^2_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}(x_i - \mu_{\mathcal{B}})^2
+\end{equation}
+
+\begin{equation}
+    \hat{x}_i = \frac{x_i - \mu_{\mathcal{B}}}{\sqrt{\sigma^2_{\mathcal{B}} + \epsilon}}, \qquad
+    y_i = \gamma\,\hat{x}_i + \beta
+    \label{eq:batchnorm}
+\end{equation}
+
+where $\gamma$ (scale) and $\beta$ (shift) are learnable parameters, and $\epsilon$ is a small constant for numerical stability.
+
+\subsection{Activation Functions}
+
+The Rectified Linear Unit (ReLU) introduces non-linearity:
+
+\begin{equation}
+    \text{ReLU}(x) = \max(0, x)
+    \label{eq:relu}
+\end{equation}
+
+\subsection{Max Pooling}
+
+Max pooling reduces spatial dimensions by selecting the maximum value within each pooling window of size $p \times p$ with stride $s$:
+
+\begin{equation}
+    O(i, j) = \max_{0 \leq u < p,\; 0 \leq v < p} \; I(i \cdot s + u,\; j \cdot s + v)
+    \label{eq:maxpool}
+\end{equation}
+
+\subsection{Dropout Regularization}
+
+During training, dropout randomly sets activations to zero with probability $p$:
+
+\begin{equation}
+    \tilde{h}_i =
+    \begin{cases}
+        0 & \text{with probability } p \\
+        h_i / (1 - p) & \text{with probability } 1 - p
+    \end{cases}
+    \label{eq:dropout}
+\end{equation}
+
+The rescaling by $1/(1-p)$ ensures that the expected value of activations remains unchanged during inference (inverted dropout).
+
+\subsection{Softmax and Cross-Entropy Loss}
+
+The softmax function converts raw logits $\mathbf{z} \in \mathbb{R}^K$ into a probability distribution over $K$ classes:
+
+\begin{equation}
+    \hat{y}_k = \text{softmax}(z_k) = \frac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}}, \qquad k = 1, \ldots, K
+    \label{eq:softmax}
+\end{equation}
+
+The categorical cross-entropy loss for a single sample with ground-truth label $c$ is:
+
+\begin{equation}
+    \mathcal{L}_{\text{CE}} = -\log(\hat{y}_c) = -z_c + \log\left(\sum_{j=1}^{K} e^{z_j}\right)
+    \label{eq:cross_entropy}
+\end{equation}
+
+\subsection{Adam Optimizer}
+
+The Adam optimizer combines momentum and adaptive learning rates. Given gradients $g_t = \nabla_\theta \mathcal{L}(\theta_{t-1})$ at timestep $t$:
+
+\begin{equation}
+    m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t \qquad \text{(first moment estimate)}
+\end{equation}
+\begin{equation}
+    v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2 \qquad \text{(second moment estimate)}
+\end{equation}
+\begin{equation}
+    \hat{m}_t = \frac{m_t}{1 - \beta_1^t}, \qquad \hat{v}_t = \frac{v_t}{1 - \beta_2^t} \qquad \text{(bias correction)}
+\end{equation}
+\begin{equation}
+    \theta_t = \theta_{t-1} - \eta \cdot \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}
+    \label{eq:adam}
+\end{equation}
+
+where $\eta$ is the learning rate, $\beta_1 = 0.9$ and $\beta_2 = 0.999$ are default decay rates, and $\epsilon = 10^{-8}$.
+
+\clearpage
+
+% ============================================================================
+% SECTION 8: NOTEBOOK 05 — BASELINE CNN EXPERIMENTS
+% ============================================================================
+\section{Notebook 05 --- Baseline CNN Experiments}
+
+\subsection{Objective}
+
+To establish baseline classification performance using a custom Convolutional Neural Network (CNN) and systematically investigate the effects of data augmentation, class balancing, and model complexity.
+
+\subsection{Experimental Setup}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Input size:} $224 \times 224$ pixels, single-channel grayscale ($C_{\text{in}} = 1$).
+    \item \textbf{Split:} 70\% train / 15\% validation / 15\% test (stratified).
+    \item \textbf{Optimizer:} Adam ($\eta = 10^{-3}$, $\beta_1 = 0.9$, $\beta_2 = 0.999$).
+    \item \textbf{Loss function:} Cross-Entropy (Equation~\ref{eq:cross_entropy}).
+    \item \textbf{Seed:} 42 (fixed for reproducibility).
+\end{itemize}
+
+\subsubsection{Baseline CNN Architecture}
+
+The baseline CNN consists of three convolutional blocks followed by a fully connected classifier:
+
+\begin{equation}
+    f(\mathbf{x}) = \text{FC} \circ \text{Flatten} \circ (\text{Conv} \to \text{ReLU} \to \text{MaxPool})^3 (\mathbf{x})
+    \label{eq:baseline_cnn}
+\end{equation}
+
+with filter progression $1 \to 32 \to 64 \to 128$ channels, $3 \times 3$ kernels with padding 1, and $2 \times 2$ max pooling, yielding approximately 90K trainable parameters.
+
+\subsection{Experiment A: No Data Augmentation}
+
+The baseline CNN was trained for 10 epochs without augmentation.
+
+\textbf{Observation:} The model completely collapsed to the majority class. It correctly identified all MT\_Free samples but failed to detect any defect class, achieving 70.79\% accuracy but 0.000 MCC and only 16.67\% balanced accuracy. This confirms that the severe class imbalance prevents the simple CNN from learning defect representations without explicit countermeasures.
+
+\subsection{Experiment B: All-Class Data Augmentation}
+
+Random horizontal/vertical flips and rotation ($\pm10°$) were applied to \textit{all} classes.
+
+\textbf{Observation:} No improvement. Since augmentation was applied uniformly to all classes including the dominant MT\_Free, the relative class imbalance remained unchanged.
+
+\subsection{Experiment C: Defect-Only Augmentation + Weighted Sampling}
+
+Augmentation was applied only to defect classes. A \texttt{WeightedRandomSampler} was introduced to give each class a sampling weight inversely proportional to its frequency.
+
+\subsubsection{Weighted Random Sampling}
+
+Each training sample $i$ belonging to class $k$ is assigned a sampling weight:
+
+\begin{equation}
+    w_i = \frac{1}{n_k}
+    \label{eq:sample_weight}
+\end{equation}
+
+where $n_k$ is the total number of training samples in class $k$. At each epoch, $N_{\text{train}}$ samples are drawn with replacement using a multinomial distribution parameterized by the normalized weights $\{w_i / \sum_j w_j\}$. This ensures that each class has an approximately equal probability of being selected in each mini-batch, effectively oversampling minority classes and undersampling the majority class.
+
+\textbf{Observation:} The model began learning defect features, though training and validation curves indicated significant underfitting---the model architecture was not complex enough to capture the features.
+
+\subsection{Experiment D: Complex CNN Architecture}
+
+A deeper CNN ($\sim$7M parameters) with batch normalization was trained for 50 epochs using the same balanced sampling and defect-only augmentation:
+
+\begin{equation}
+    f(\mathbf{x}) = \text{FC}_2 \circ \text{Dropout} \circ \text{FC}_1 \circ \text{Flatten} \circ (\text{Conv} \to \text{BN} \to \text{ReLU} \to \text{Conv} \to \text{BN} \to \text{ReLU} \to \text{MaxPool})^4 (\mathbf{x})
+\end{equation}
+
+with filter progression $1 \to 32 \to 64 \to 128 \to 256$ channels.
+
+\textbf{Result:} 83.66\% accuracy, 53.96\% balanced accuracy, 60.32\% macro F1, 0.6249 MCC. MT\_Blowhole and MT\_Crack were partially learned, but MT\_Break remained undetected.
+
+\subsection{Results Summary}
+
+\begin{table}[H]
+    \centering
+    \caption{Baseline CNN experiment results on the held-out test set.}
+    \label{tab:baseline_results}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Experiment} & \textbf{Accuracy} & \textbf{Bal. Acc.} & \textbf{Macro F1} & \textbf{MCC} \\
+        \midrule
+        A --- No Augmentation           & 70.79\% & 16.67\% & 13.82\% & 0.000 \\
+        B --- All-Class Augmentation    & 70.79\% & 16.67\% & 13.82\% & 0.000 \\
+        C --- Defect Aug + Weighted     & ---     & ---     & ---     & --- \\
+        D --- Complex CNN (50 epochs)   & 83.66\% & 53.96\% & 60.32\% & 0.625 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\figurePlaceholder{05\_experiment\_D\_training\_curves.png}{Training and validation accuracy/loss curves for Experiment D (Complex CNN, 50 epochs).}{fig:exp_d_curves}
+
+\figurePlaceholder{05\_experiment\_D\_confusion\_matrix.png}{Confusion matrix for Experiment D on the held-out test set.}{fig:exp_d_cm}
+
+\subsection{Key Takeaways}
+
+\begin{enumerate}[leftmargin=2em]
+    \item Class imbalance is the dominant challenge; augmentation alone is insufficient.
+    \item Weighted sampling is essential for the model to learn minority class features.
+    \item The custom CNN, even with increased complexity, has limited capacity for this task.
+    \item Transfer learning with pre-trained models may be required to achieve stronger performance.
+\end{enumerate}
+
+\clearpage
+
+% ============================================================================
+% SECTION 9: NOTEBOOK 06 — HYPERPARAMETER TUNING
+% ============================================================================
+\section{Notebook 06 --- Hyperparameter Tuning with Optuna}
+
+\subsection{Objective}
+
+To optimize the Complex CNN architecture from Experiment~D using automated hyperparameter tuning with Optuna, maximizing validation Macro~F1 (Equation~\ref{eq:macro_f1_obj}).
+
+\begin{equation}
+    \theta^* = \arg\max_{\theta \in \Theta} \;\text{Macro F1}_{\text{val}}(\theta)
+    \label{eq:macro_f1_obj}
+\end{equation}
+
+\subsection{Bayesian Optimization with TPE}
+
+Optuna employs the \textbf{Tree-structured Parzen Estimator (TPE)} algorithm for Bayesian hyperparameter optimization. Unlike grid or random search, TPE models the relationship between hyperparameters and the objective function using two density estimators.
+
+Given a threshold $y^*$ on the objective function, TPE models:
+
+\begin{equation}
+    p(\theta \mid y) =
+    \begin{cases}
+        \ell(\theta) & \text{if } y < y^* \quad \text{(good trials)} \\
+        g(\theta) & \text{if } y \geq y^* \quad \text{(bad trials)}
+    \end{cases}
+    \label{eq:tpe}
+\end{equation}
+
+The next candidate hyperparameter is chosen to maximize the ratio $\ell(\theta)/g(\theta)$, which is proportional to the Expected Improvement (EI) acquisition function.
+
+\subsection{Search Configuration}
+
+\begin{table}[H]
+    \centering
+    \caption{Optuna hyperparameter search space.}
+    \label{tab:optuna_search}
+    \begin{tabular}{llr}
+        \toprule
+        \textbf{Hyperparameter} & \textbf{Search Space} & \textbf{Scale} \\
+        \midrule
+        Learning Rate    & $[10^{-4},\; 3 \times 10^{-3}]$  & Log \\
+        Weight Decay     & $[10^{-6},\; 10^{-3}]$            & Log \\
+        Dropout 1        & $[0.0,\; 0.5]$                     & Uniform \\
+        Dropout 2        & $[0.0,\; 0.5]$                     & Uniform \\
+        Batch Size       & $\{16, 32, 64\}$                   & Categorical \\
+        Optimizer        & $\{\text{Adam, AdamW, SGD}\}$       & Categorical \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Trials:} 20 (each trained for 30 epochs).
+    \item \textbf{Pruner:} Median pruner (5 startup trials, 5 warmup steps) — trials performing below the median at intermediate epochs are terminated early.
+    \item \textbf{Final Retraining:} Best configuration retrained for 50 epochs.
+\end{itemize}
+
+\subsection{Results}
+
+The tuned model achieved $\sim$1.2M trainable parameters (vs.\ $\sim$7M in the untuned version) with improved performance:
+
+\begin{table}[H]
+    \centering
+    \caption{Optuna-tuned Complex CNN performance on the held-out test set.}
+    \label{tab:optuna_results}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Model} & \textbf{Accuracy} & \textbf{Bal. Acc.} & \textbf{Macro F1} & \textbf{MCC} \\
+        \midrule
+        Complex CNN (Untuned)     & 83.66\% & 53.96\% & 60.32\% & 0.625 \\
+        Complex CNN + Optuna      & 89.11\% & 69.51\% & 72.68\% & 0.765 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\figurePlaceholder{06\_optuna\_training\_curves.png}{Training accuracy, validation accuracy, and validation Macro F1 curves for the Optuna-tuned Complex CNN.}{fig:optuna_curves}
+
+\figurePlaceholder{06\_optuna\_confusion\_matrix.png}{Confusion matrix for the Optuna-tuned Complex CNN on the held-out test set.}{fig:optuna_cm}
+
+\subsection{Key Takeaways}
+
+\begin{enumerate}[leftmargin=2em]
+    \item Hyperparameter tuning improved all metrics while \textit{reducing} model size by $\sim$6$\times$.
+    \item Despite the improvement, balanced accuracy (69.51\%) and macro F1 (72.68\%) remain limited by the custom CNN architecture's feature extraction capacity.
+    \item These results establish a strong custom-CNN ceiling and motivate the transition to pre-trained architectures via transfer learning.
+\end{enumerate}
+
+\clearpage
+
+% ============================================================================
+% SECTION 10: NOTEBOOK 07 — RESNET18 TRANSFER LEARNING
+% ============================================================================
+\section{Notebook 07 --- ResNet18 Transfer Learning}
+
+\subsection{Objective}
+
+To evaluate whether transfer learning with a pre-trained ResNet18 backbone can exceed the custom CNN ceiling established in Notebook~06, and to identify the optimal fine-tuning strategy.
+
+\subsection{Mathematical Foundation: Residual Learning}
+
+ResNet introduced the concept of \textbf{residual learning}, which addresses the degradation problem in very deep networks. Instead of learning a direct mapping $\mathcal{H}(\mathbf{x})$, a residual block learns the residual function $\mathcal{F}(\mathbf{x})$:
+
+\begin{equation}
+    \mathbf{y} = \mathcal{F}(\mathbf{x},\; \{W_i\}) + \mathbf{x}
+    \label{eq:residual}
+\end{equation}
+
+where $\mathbf{x}$ is the input to the block and $\mathcal{F}(\mathbf{x}, \{W_i\})$ represents the stacked nonlinear layers. The identity shortcut connection $\mathbf{x}$ allows gradients to flow directly through the network, mitigating the vanishing gradient problem.
+
+For the basic ResNet block with two $3 \times 3$ convolutional layers:
+
+\begin{equation}
+    \mathcal{F}(\mathbf{x}) = W_2 \cdot \sigma(W_1 \cdot \mathbf{x} + \mathbf{b}_1) + \mathbf{b}_2
+\end{equation}
+
+\begin{equation}
+    \mathbf{y} = \sigma\bigl(\mathcal{F}(\mathbf{x}) + \mathbf{x}\bigr)
+    \label{eq:resblock}
+\end{equation}
+
+where $\sigma$ denotes ReLU activation and batch normalization is applied after each convolution (omitted for clarity).
+
+\subsubsection{ResNet18 Architecture Summary}
+
+ResNet18 consists of an initial $7 \times 7$ convolution, followed by four residual stages (Layer~1 through Layer~4), each containing two basic residual blocks:
+
+\begin{equation}
+    f_{\text{ResNet18}}(\mathbf{x}) = \text{FC} \circ \text{AvgPool} \circ \underbrace{\text{Layer4}}_{\scriptscriptstyle 512\text{ch}} \circ \underbrace{\text{Layer3}}_{\scriptscriptstyle 256\text{ch}} \circ \underbrace{\text{Layer2}}_{\scriptscriptstyle 128\text{ch}} \circ \underbrace{\text{Layer1}}_{\scriptscriptstyle 64\text{ch}} \circ \text{Conv1}(\mathbf{x})
+\end{equation}
+
+Total trainable parameters: $\sim$11.2M. The model was pre-trained on ImageNet (1.28M images, 1000 classes).
+
+\subsection{Transfer Learning Formulation}
+
+Transfer learning leverages a model $f_\theta$ pre-trained on a source domain $\mathcal{D}_S$ (ImageNet) and adapts it to a target domain $\mathcal{D}_T$ (magnetic tiles). The parameters are decomposed as $\theta = (\theta_{\text{feat}}, \theta_{\text{cls}})$:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Frozen backbone:} Only $\theta_{\text{cls}}$ is updated; $\theta_{\text{feat}}$ remains fixed.
+    \item \textbf{Full fine-tuning:} All parameters $\theta$ are updated with a small learning rate $\eta_{\text{ft}} \ll \eta_{\text{cls}}$ to avoid destroying pre-trained representations.
+    \item \textbf{Partial fine-tuning:} A subset of deeper layers in $\theta_{\text{feat}}$ is unfrozen, creating a hierarchy of learning rates.
+\end{itemize}
+
+\subsection{Experimental Setup}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Channel Conversion:} Grayscale images were converted to 3-channel input by replicating the grayscale channel, i.e., $\mathbf{x}_{\text{RGB}}(i,j) = [I(i,j),\; I(i,j),\; I(i,j)]^\top$.
+    \item \textbf{Normalization:} ImageNet statistics (mean $= [0.485, 0.456, 0.406]$, std $= [0.229, 0.224, 0.225]$).
+    \item \textbf{Classifier:} Final fully connected layer changed from $512 \to 1000$ (ImageNet) to $512 \to 6$ (magnetic tile classes).
+    \item \textbf{Balanced Sampling:} WeightedRandomSampler retained (Equation~\ref{eq:sample_weight}).
+\end{itemize}
+
+\subsection{Experiment 1: Frozen Backbone}
+
+All ResNet18 convolutional layers were frozen; only the classifier head was trainable.
+
+\textbf{Result:} 59.90\% accuracy, 58.77\% balanced accuracy, 47.77\% macro F1, 0.368 MCC.
+
+\textbf{Observation:} Generic ImageNet features alone are insufficient for this specialized industrial domain.
+
+\subsection{Experiment 2: Full Fine-Tuning}
+
+All layers were unfrozen and trained with a reduced learning rate $\eta_{\text{ft}} \ll \eta_{\text{cls}}$.
+
+\textbf{Result:} 86.14\% accuracy, 86.03\% balanced accuracy, 76.76\% macro F1, 0.742 MCC.
+
+\textbf{Observation:} Fine-tuning substantially improved class-balanced performance. The smaller learning rate prevented destruction of useful pre-trained representations.
+
+\subsection{Experiment 3: Partial Fine-Tuning --- Layer 4 Only}
+
+Only \texttt{layer4} and the classification head were unfrozen:
+
+\begin{equation}
+    \theta_{\text{trainable}} = \{\theta_{\text{layer4}},\; \theta_{\text{FC}}\}, \qquad
+    \theta_{\text{frozen}} = \{\theta_{\text{conv1}},\; \theta_{\text{layer1}},\; \theta_{\text{layer2}},\; \theta_{\text{layer3}}\}
+\end{equation}
+
+\textbf{Result:} 93.56\% accuracy, 87.50\% balanced accuracy, 87.45\% macro F1, 0.8636 MCC.
+
+\textbf{Observation:} Partial fine-tuning outperformed full fine-tuning, suggesting that keeping earlier layers frozen preserves useful generic features while adapting deeper representations to the domain.
+
+\subsection{Experiment 4: Partial Fine-Tuning --- Layer 3 + Layer 4}
+
+Both \texttt{layer3} and \texttt{layer4} plus the classification head were unfrozen:
+
+\begin{equation}
+    \theta_{\text{trainable}} = \{\theta_{\text{layer3}},\; \theta_{\text{layer4}},\; \theta_{\text{FC}}\}, \qquad
+    \theta_{\text{frozen}} = \{\theta_{\text{conv1}},\; \theta_{\text{layer1}},\; \theta_{\text{layer2}}\}
+\end{equation}
+
+\textbf{Result:} \textbf{95.54\% accuracy, 88.10\% balanced accuracy, 91.39\% macro F1, 0.9054 MCC.}
+
+\textbf{Observation:} This configuration produced the strongest classification performance observed across all experiments. Unfreezing an additional residual stage provided the model with more capacity for domain adaptation without overfitting.
+
+\subsection{Progressive Model Comparison}
+
+\begin{table}[H]
+    \centering
+    \caption{Complete model comparison after Notebook~07.}
+    \label{tab:resnet_comparison}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Model} & \textbf{Accuracy} & \textbf{Bal. Acc.} & \textbf{Macro F1} & \textbf{MCC} \\
+        \midrule
+        Baseline CNN + Optuna              & 89.11\% & 69.51\% & 72.68\% & 0.765 \\
+        ResNet18 Frozen                    & 59.90\% & 58.77\% & 47.77\% & 0.368 \\
+        ResNet18 Full FT                   & 86.14\% & 86.03\% & 76.76\% & 0.742 \\
+        ResNet18 Partial FT (Layer 4)      & 93.56\% & 87.50\% & 87.45\% & 0.864 \\
+        \textbf{ResNet18 Partial FT (L3+L4)} & \textbf{95.54\%} & \textbf{88.10\%} & \textbf{91.39\%} & \textbf{0.905} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\figurePlaceholder{07\_resnet\_partial34\_training\_curves.png}{Training and validation accuracy/loss curves for ResNet18 Partial Fine-Tuning (Layer 3 + Layer 4).}{fig:resnet34_curves}
+
+\figurePlaceholder{07\_resnet\_partial34\_confusion\_matrix.png}{Confusion matrix for ResNet18 Partial FT (Layer 3 + Layer 4) on the held-out test set.}{fig:resnet34_cm}
+
+\clearpage
+
+% ============================================================================
+% SECTION 11: NOTEBOOK 08 — EFFICIENTNET-B0
+% ============================================================================
+\section{Notebook 08 --- EfficientNet-B0 Evaluation}
+
+\subsection{Objective}
+
+To evaluate whether EfficientNet-B0 provides a stronger transfer learning solution than ResNet18 for magnetic tile defect classification, under identical controlled experimental conditions.
+
+\subsection{Mathematical Foundation: Compound Scaling}
+
+EfficientNet introduced a principled \textbf{compound scaling method} that uniformly scales network depth ($d$), width ($w$), and resolution ($r$) using a compound coefficient $\phi$:
+
+\begin{equation}
+    d = \alpha^\phi, \qquad w = \beta^\phi, \qquad r = \gamma^\phi
+    \label{eq:compound_scaling}
+\end{equation}
+
+subject to the constraint:
+
+\begin{equation}
+    \alpha \cdot \beta^2 \cdot \gamma^2 \approx 2
+\end{equation}
+
+where the constraint ensures that computational cost (measured in FLOPs) approximately doubles for each unit increase in $\phi$. The baseline EfficientNet-B0 ($\phi = 0$) is optimized via neural architecture search (NAS).
+
+\subsubsection{Mobile Inverted Bottleneck (MBConv)}
+
+The backbone of EfficientNet consists of \textbf{MBConv} blocks, which use depthwise separable convolutions with squeeze-and-excitation (SE) attention.
+
+\textbf{Depthwise Separable Convolution} factorizes a standard convolution into two steps:
+
+\begin{enumerate}[leftmargin=2em]
+    \item \textbf{Depthwise convolution:} Applies a single $m \times m$ filter per input channel:
+    \begin{equation}
+        \hat{O}_{c}(i,j) = \sum_{u,v} I_c(i+u, j+v) \cdot K_c(u, v)
+    \end{equation}
+    \item \textbf{Pointwise convolution:} A $1 \times 1$ convolution combines channels:
+    \begin{equation}
+        O_{c_{\text{out}}}(i,j) = \sum_{c=1}^{C_{\text{in}}} \hat{O}_c(i,j) \cdot W_{c_{\text{out}}, c}
+    \end{equation}
+\end{enumerate}
+
+This reduces computational cost from $O(C_{\text{in}} \cdot C_{\text{out}} \cdot m^2 \cdot H' W')$ to $O(C_{\text{in}} \cdot (m^2 + C_{\text{out}}) \cdot H' W')$.
+
+\textbf{Squeeze-and-Excitation (SE) Attention} recalibrates channel-wise features:
+
+\begin{equation}
+    \mathbf{s} = \sigma\bigl(\mathbf{W}_2 \cdot \text{ReLU}(\mathbf{W}_1 \cdot \text{GAP}(\mathbf{X}))\bigr), \qquad
+    \tilde{\mathbf{X}}_c = s_c \cdot \mathbf{X}_c
+    \label{eq:se}
+\end{equation}
+
+where $\text{GAP}(\cdot)$ is global average pooling and $\sigma$ is the sigmoid function.
+
+\subsection{Controlled Experimental Factors}
+
+The following factors were held constant to ensure a fair comparison: dataset, train/validation/test split, image resolution, augmentation strategy, balanced sampling, and evaluation metrics.
+
+\subsection{Results}
+
+\begin{table}[H]
+    \centering
+    \caption{EfficientNet-B0 results compared with the best ResNet18 configuration.}
+    \label{tab:efficientnet_results}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Model} & \textbf{Accuracy} & \textbf{Bal. Acc.} & \textbf{Macro F1} & \textbf{MCC} \\
+        \midrule
+        EfficientNet-B0 Frozen      & 46.53\% & 63.95\% & 46.16\% & 0.353 \\
+        EfficientNet-B0 Partial FT  & 68.81\% & 76.07\% & 62.65\% & 0.552 \\
+        \textbf{ResNet18 Partial FT (L3+L4)} & \textbf{95.54\%} & \textbf{88.10\%} & \textbf{91.39\%} & \textbf{0.905} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\figurePlaceholder{08\_efficientnet\_confusion\_matrix.png}{Confusion matrix for EfficientNet-B0 Partial Fine-Tuning on the held-out test set.}{fig:effnet_cm}
+
+\subsection{Key Findings}
+
+\begin{enumerate}[leftmargin=2em]
+    \item EfficientNet-B0 \textit{can} adapt to the magnetic-tile domain, as evidenced by the improvement from frozen to partial fine-tuning.
+    \item However, under the current configuration, EfficientNet-B0 substantially underperforms ResNet18 across all metrics.
+    \item The underperformance may be attributable to: (a) EfficientNet-B0's compound scaling being optimized for natural RGB images rather than industrial grayscale textures; (b) the SE attention mechanism may require more data to calibrate effectively; (c) insufficient fine-tuning depth.
+    \item \textbf{ResNet18 Partial Fine-Tuning (Layer 3 + Layer 4) remains the best model.}
+\end{enumerate}
+
+\clearpage
+
+% ============================================================================
+% SECTION 12: NOTEBOOK 09 — ERROR ANALYSIS
+% ============================================================================
+\section{Notebook 09 --- Error Analysis}
+
+\subsection{Objective}
+
+To perform a detailed error analysis of the best model (ResNet18 with Layer~3 + Layer~4 + FC trainable) to identify systematic failure patterns and class-specific weaknesses.
+
+\subsection{Model Under Analysis}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Model:} ResNet18, Layer 3 + Layer 4 + FC unfrozen.
+    \item \textbf{Checkpoint:} \texttt{best\_resnet18\_partial3\_4.pth}
+    \item \textbf{Reported performance:} 95.54\% accuracy, 88.10\% balanced accuracy, 91.39\% macro F1, 0.9054 MCC.
+\end{itemize}
+
+\subsection{Error Rate Analysis}
+
+Let $n_k^{\text{err}}$ denote the number of misclassified samples for class $k$, and $n_k$ the total number of test samples for class $k$. The per-class error rate is:
+
+\begin{equation}
+    \text{ErrorRate}_k = \frac{n_k^{\text{err}}}{n_k} = 1 - \text{Recall}_k
+    \label{eq:error_rate}
+\end{equation}
+
+Raw error counts alone can be misleading because classes have different sample sizes; the error rate provides a normalized per-class failure measure.
+
+\subsection{Per-Class Recall Analysis}
+
+\begin{table}[H]
+    \centering
+    \caption{Per-class recall and error analysis on the held-out test set.}
+    \label{tab:error_analysis}
+    \begin{tabular}{lccp{5.5cm}}
+        \toprule
+        \textbf{Class} & \textbf{Recall} & \textbf{Error Rate} & \textbf{Main Observation} \\
+        \midrule
+        MT\_Blowhole  & 100\%    & 0\%     & No test errors \\
+        MT\_Uneven    & 100\%    & 0\%     & No test errors \\
+        MT\_Free      & 97.20\%  & 2.80\%  & 4 errors; absorbs Break and Fray samples \\
+        MT\_Crack     & 88.89\%  & 11.11\% & 1 sample misclassified as Break \\
+        MT\_Fray      & 80.00\%  & 20.00\% & 1 sample misclassified as Free \\
+        \textbf{MT\_Break} & \textbf{58.33\%} & \textbf{41.67\%} & \textbf{5 of 12 test samples $\to$ Free} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\figurePlaceholder{09\_error\_analysis\_confusion\_matrix.png}{Detailed confusion matrix from the error analysis of the best ResNet18 model.}{fig:error_cm}
+
+\subsection{Key Findings}
+
+\begin{enumerate}[leftmargin=2em]
+    \item The model's primary weakness is \textbf{MT\_Break}, where 5 out of 12 test samples were misclassified as MT\_Free (error rate = 41.67\%).
+    \item The MT\_Break $\to$ MT\_Free misclassification pattern suggests that some break defects are visually subtle or resemble the natural surface texture, especially when the break region is near the image boundary.
+    \item MT\_Blowhole and MT\_Uneven achieved \textbf{perfect recall}, indicating that these defect classes have sufficiently distinctive features for the model to recognize reliably.
+    \item Errors are sparse and concentrated in the smallest defect classes, consistent with the class imbalance challenge identified in Notebook~01.
+\end{enumerate}
+
+\clearpage
+
+% ============================================================================
+% SECTION 13: NOTEBOOK 10 — GRAD-CAM EXPLAINABILITY
+% ============================================================================
+\section{Notebook 10 --- Grad-CAM Explainability}
+
+\subsection{Objective}
+
+To apply Gradient-weighted Class Activation Mapping (Grad-CAM) to the best model to visually explain which image regions the model attends to when making classification decisions.
+
+\subsection{Mathematical Formulation of Grad-CAM}
+
+Grad-CAM produces a class-discriminative localization heatmap $L^c_{\text{Grad-CAM}} \in \mathbb{R}^{u \times v}$ for any target class $c$ using the gradients of the class score $y^c$ (before softmax) flowing into the final convolutional layer.
+
+Let $A^k \in \mathbb{R}^{u \times v}$ denote the $k$-th feature map of the target convolutional layer ($k = 1, \ldots, K$), where $u \times v$ is the spatial resolution of the feature maps.
+
+\textbf{Step 1: Compute neuron importance weights.}
+
+The gradient of the class score $y^c$ with respect to each feature map $A^k$ is globally average-pooled to obtain the importance weight:
+
+\begin{equation}
+    \alpha_k^c = \underbrace{\frac{1}{Z} \sum_{i=1}^{u} \sum_{j=1}^{v}}_{\text{global average pooling}} \underbrace{\frac{\partial y^c}{\partial A^k_{ij}}}_{\text{gradients via backpropagation}}
+    \label{eq:gradcam_weights}
+\end{equation}
+
+where $Z = u \times v$ is the number of spatial locations. The weight $\alpha_k^c$ captures the importance of feature map $k$ for predicting class $c$.
+
+\textbf{Step 2: Compute the Grad-CAM heatmap.}
+
+The heatmap is a weighted linear combination of feature maps, followed by ReLU:
+
+\begin{equation}
+    L^c_{\text{Grad-CAM}}(i,j) = \text{ReLU}\left(\sum_{k=1}^{K} \alpha_k^c \cdot A^k_{ij}\right)
+    \label{eq:gradcam_heatmap}
+\end{equation}
+
+The ReLU ensures that only features with a \textit{positive} influence on the target class are visualized (negative contributions are suppressed).
+
+\textbf{Step 3: Upsample and overlay.}
+
+The heatmap $L^c_{\text{Grad-CAM}}$ is upsampled to the input image resolution using bilinear interpolation and overlaid on the original image for visualization.
+
+\subsection{Implementation}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Target layer:} \texttt{model.layer4[-1]} (last convolutional block of ResNet18, producing 512-channel feature maps at $7 \times 7$ spatial resolution for $224 \times 224$ input).
+    \item \textbf{Library:} \texttt{pytorch-grad-cam}.
+    \item Grad-CAM heatmaps were generated for both correctly classified and misclassified test samples.
+\end{itemize}
+
+\subsection{Correctly Classified Samples}
+
+For correctly classified samples, the Grad-CAM heatmap shows strong activation concentrated on the actual defect regions. This confirms that the model has learned to focus on the relevant defect features rather than relying on spurious background patterns.
+
+\figurePlaceholder{10\_gradcam\_correct\_classification.jpg}{Grad-CAM visualization for a correctly classified defect image. Left: original image. Right: Grad-CAM heatmap overlay showing attention on the defect region.}{fig:gradcam_correct}
+
+\subsection{Misclassified Samples}
+
+For misclassified samples (e.g., MT\_Break misclassified as MT\_Free), the Grad-CAM heatmap reveals that the model's attention was directed toward irrelevant regions or background areas, failing to focus on the actual defect.
+
+\figurePlaceholder{10\_gradcam\_misclassified.jpg}{Grad-CAM visualization for a misclassified image (true: MT\_Break, predicted: MT\_Free). Left: original image. Right: Grad-CAM heatmap showing diffused attention away from the defect region.}{fig:gradcam_misclassified}
+
+\subsection{Key Findings}
+
+\begin{enumerate}[leftmargin=2em]
+    \item Grad-CAM confirms that correct predictions are driven by attention to actual defect regions, providing evidence that the model has learned meaningful features.
+    \item Misclassifications are associated with diffused or misdirected attention, suggesting that the model struggles with defects that have low contrast or are located near image boundaries.
+    \item This analysis provides actionable insight: improving attention on boundary-adjacent and low-contrast defects could further reduce misclassification errors.
+\end{enumerate}
+
+\clearpage
+
+% ============================================================================
+% SECTION 14: CUMULATIVE MODEL COMPARISON
+% ============================================================================
+\section{Cumulative Model Comparison}
+
+Table~\ref{tab:final_comparison} presents the complete model progression across all experiments.
+
+\begin{table}[H]
+    \centering
+    \caption{Final cumulative model comparison across all experiments.}
+    \label{tab:final_comparison}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Model} & \textbf{Accuracy} & \textbf{Bal. Acc.} & \textbf{Macro F1} & \textbf{MCC} \\
+        \midrule
+        Baseline CNN (No Aug)              & 70.79\% & 16.67\% & 13.82\% & 0.000 \\
+        Complex CNN (50 epochs)            & 83.66\% & 53.96\% & 60.32\% & 0.625 \\
+        Complex CNN + Optuna               & 89.11\% & 69.51\% & 72.68\% & 0.765 \\
+        ResNet18 Frozen                    & 59.90\% & 58.77\% & 47.77\% & 0.368 \\
+        ResNet18 Full FT                   & 86.14\% & 86.03\% & 76.76\% & 0.742 \\
+        ResNet18 Partial FT (Layer 4)      & 93.56\% & 87.50\% & 87.45\% & 0.864 \\
+        EfficientNet-B0 Frozen             & 46.53\% & 63.95\% & 46.16\% & 0.353 \\
+        EfficientNet-B0 Partial FT         & 68.81\% & 76.07\% & 62.65\% & 0.552 \\
+        \textbf{ResNet18 Partial FT (L3+L4)} & \textbf{95.54\%} & \textbf{88.10\%} & \textbf{91.39\%} & \textbf{0.905} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\clearpage
+
+% ============================================================================
+% SECTION 15: CONCLUSION AND FUTURE WORK
+% ============================================================================
+\section{Conclusion and Future Work}
+
+\subsection{Project Summary}
+
+This project systematically progressed from understanding the raw dataset to deploying an explainable deep learning model for magnetic tile surface defect classification. The key stages were:
+
+\begin{enumerate}[leftmargin=2em]
+    \item \textbf{Data Understanding (Notebooks 01--04):} Rigorous statistical analysis confirmed severe class imbalance (Chi-Square test, $p \ll 0.05$), variable image dimensions, consistent global image properties (Kruskal--Wallis tests), and distinct geometric defect characteristics. No images required removal.
+    \item \textbf{Baseline Establishment (Notebook 05):} Custom CNN experiments demonstrated that class imbalance countermeasures (weighted sampling + defect-only augmentation) are essential, and that model complexity alone is insufficient.
+    \item \textbf{Hyperparameter Optimization (Notebook 06):} Optuna's TPE-based Bayesian optimization improved the custom CNN while reducing model size by $6\times$, establishing a strong custom-architecture ceiling.
+    \item \textbf{Transfer Learning (Notebooks 07--08):} ResNet18 with partial fine-tuning (Layer 3 + Layer 4) dramatically outperformed all other configurations, achieving 0.9054 MCC. EfficientNet-B0 was evaluated but did not surpass ResNet18.
+    \item \textbf{Error Analysis and Explainability (Notebooks 09--10):} The primary failure mode (MT\_Break $\to$ MT\_Free, 41.67\% error rate) was identified. Grad-CAM confirmed that correct predictions are driven by attention to actual defect regions.
+\end{enumerate}
+
+\subsection{Final Model Recommendation}
+
+\textbf{Recommended production model:} ResNet18 with Partial Fine-Tuning (Layer 3 + Layer 4), saved as \texttt{best\_resnet18\_partial3\_4.pth}.
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Why ResNet18 over deeper models?} The dataset is small ($N = 1{,}344$). ResNet18's moderate capacity ($\sim$11.2M parameters) strikes the right balance between expressiveness and overfitting risk. Deeper models (ResNet50, EfficientNet-B3+) would be overparameterized for this dataset size.
+    \item \textbf{Why partial fine-tuning over full fine-tuning?} Partial fine-tuning preserves the generic low-level features (edges, textures) learned on ImageNet while adapting higher-level representations to the industrial domain. This regularization effect is especially valuable with small datasets.
+    \item \textbf{Why not the Optuna-tuned CNN?} Although the custom CNN achieved competitive accuracy (89.11\%), its balanced accuracy (69.51\%) was substantially lower than ResNet18's (88.10\%), indicating poor minority-class performance. In industrial inspection, missing a defect is far more costly than a false alarm.
+\end{itemize}
+
+\subsection{Recommended Next Steps}
+
+The following improvements are proposed to advance the project beyond Notebook~10:
+
+\subsubsection{1. Address the MT\_Break Weakness}
+
+MT\_Break has a 58.33\% recall, which is unacceptable for industrial deployment. Recommended approaches:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Targeted augmentation for MT\_Break:} Apply aggressive augmentation (elastic deformations, cutout, random erasing) specifically to MT\_Break samples to synthetically increase their diversity.
+    \item \textbf{Focal Loss:} Replace standard cross-entropy with Focal Loss to focus gradient updates on hard-to-classify samples:
+    \begin{equation}
+        \mathcal{L}_{\text{FL}}(p_t) = -\alpha_t (1 - p_t)^\gamma \log(p_t)
+        \label{eq:focal_loss}
+    \end{equation}
+    where $p_t$ is the model's estimated probability for the true class, $\alpha_t$ is a class-balancing weight, and $\gamma \geq 0$ is a focusing parameter. When $\gamma > 0$, the loss for well-classified examples (high $p_t$) is down-weighted, directing the model's learning effort toward hard examples. Typical values are $\gamma = 2$ and $\alpha_t$ set inversely proportional to class frequency.
+    \item \textbf{Hard example mining:} After each training epoch, identify the most confidently misclassified MT\_Break samples and oversample them in the next epoch.
+\end{itemize}
+
+\subsubsection{2. Model Confidence Calibration}
+
+The current evaluation does not assess prediction confidence. For industrial deployment, knowing \textit{how confident} the model is matters as much as \textit{what} it predicts.
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Temperature Scaling:} Apply post-hoc calibration by learning a single temperature parameter $T$ on the validation set. The calibrated probabilities are:
+    \begin{equation}
+        \hat{q}_k = \frac{\exp(z_k / T)}{\sum_{j=1}^{K} \exp(z_j / T)}
+        \label{eq:temperature_scaling}
+    \end{equation}
+    where $T > 1$ softens the distribution (reduces overconfidence) and $T < 1$ sharpens it. $T$ is optimized by minimizing the negative log-likelihood on the validation set.
+    \item \textbf{Expected Calibration Error (ECE):} Quantify calibration quality by partitioning predictions into $M$ bins by confidence and computing:
+    \begin{equation}
+        \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left|\text{acc}(B_m) - \text{conf}(B_m)\right|
+        \label{eq:ece}
+    \end{equation}
+    where $B_m$ is the set of predictions falling into confidence bin $m$, $\text{acc}(B_m)$ is the fraction of correct predictions in bin $m$, and $\text{conf}(B_m)$ is the mean confidence in bin $m$.
+    \item \textbf{Rejection Threshold:} Define a confidence threshold below which the model defers to human inspection, creating a human-in-the-loop safety mechanism.
+\end{itemize}
+
+\subsubsection{3. Cross-Validation for Robust Evaluation}
+
+The current results are based on a single train/validation/test split. With only 1,344 images, performance may be sensitive to the specific split:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Stratified $k$-Fold Cross-Validation:} Implement 5-fold stratified CV and report mean $\pm$ standard deviation for all metrics.
+    \item \textbf{Statistical Significance Testing:} Use paired $t$-tests or Wilcoxon signed-rank tests across folds to verify that performance differences between models are statistically significant.
+\end{itemize}
+
+\subsubsection{4. Robustness Evaluation}
+
+Industrial environments introduce noise, blur, and illumination variations not present in laboratory-captured data:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Corruption Testing:} Evaluate model performance under synthetic corruptions (Gaussian noise, motion blur, brightness shifts, JPEG compression) to assess degradation curves.
+    \item \textbf{Out-of-Distribution Detection:} Test the model's behavior on images from different manufacturing batches or entirely unrelated images to verify that it does not produce overconfident predictions on unseen categories.
+\end{itemize}
+
+\subsubsection{5. Advanced Architectures to Explore}
+
+While ResNet18 is the recommended final model, the following architectures may yield further improvements:
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{ConvNeXt-Tiny:} A modernized pure-CNN architecture that incorporates design principles from Vision Transformers (larger kernel sizes, LayerNorm, GELU activations) while maintaining the efficiency of convolutional networks. It may provide stronger feature representations than ResNet18 without the data requirements of full transformer architectures.
+    \item \textbf{Vision Transformer (ViT) with DINO pre-training:} Self-supervised pre-trained ViTs have shown strong performance on industrial inspection tasks. However, they typically require larger datasets or aggressive augmentation to avoid overfitting.
+    \item \textbf{Ensemble Methods:} Combine ResNet18 predictions with the Optuna-tuned CNN predictions using soft voting or stacking. The two architectures may capture complementary features.
+\end{itemize}
+
+\subsubsection{6. Deployment Preparation}
+
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{ONNX Export:} Convert the final PyTorch model to ONNX format for framework-independent inference and hardware acceleration.
+    \item \textbf{Inference Latency Benchmarking:} Measure per-image inference time on target hardware (CPU, GPU, edge device) to verify it meets real-time inspection requirements.
+    \item \textbf{API Development:} Build a FastAPI inference endpoint with proper input validation, preprocessing, and structured JSON responses including class predictions, confidence scores, and Grad-CAM visualizations.
+    \item \textbf{Monitoring:} Implement data drift detection and model performance monitoring to detect when the model's accuracy degrades in production.
+\end{itemize}
+
+\clearpage
+
+% ============================================================================
+% APPENDIX: FIGURE CHECKLIST
+% ============================================================================
+\appendix
+\section{Figure Checklist}
+
+The following figures are referenced as placeholders throughout this document. Replace each placeholder with the corresponding figure file.
+
+\begin{longtable}{lp{8cm}}
+    \toprule
+    \textbf{Filename} & \textbf{Description} \\
+    \midrule
+    \endhead
+    \texttt{01\_class\_sample\_grid.png} & Representative samples from each of the six defect classes with segmentation masks \\
+    \texttt{02\_image\_dimension\_distribution.png} & Distribution of image widths, heights, and aspect ratios \\
+    \texttt{02\_pixel\_intensity\_histogram.png} & Aggregated pixel intensity histogram \\
+    \texttt{02\_brightness\_contrast\_sharpness\_boxplots.png} & Box plots of brightness, contrast, and sharpness \\
+    \texttt{03\_defect\_coverage\_histogram.png} & Defect coverage distribution \\
+    \texttt{03\_defect\_coverage\_per\_class\_boxplot.png} & Per-class defect coverage box plot \\
+    \texttt{03\_bounding\_box\_width\_height\_distributions.png} & Bounding box dimension distributions \\
+    \texttt{03\_circularity\_eccentricity\_per\_class.png} & Shape descriptor box plots \\
+    \texttt{03\_correlation\_heatmap\_pearson.png} & Pearson correlation heatmap \\
+    \texttt{03\_correlation\_heatmap\_spearman.png} & Spearman correlation heatmap \\
+    \texttt{04\_extreme\_value\_inspection\_grid.png} & Extreme statistical outlier images inspected during cleaning \\
+    \texttt{05\_experiment\_D\_training\_curves.png} & Training curves for Complex CNN Experiment D \\
+    \texttt{05\_experiment\_D\_confusion\_matrix.png} & Confusion matrix for Experiment D \\
+    \texttt{06\_optuna\_training\_curves.png} & Training curves for Optuna-tuned CNN \\
+    \texttt{06\_optuna\_confusion\_matrix.png} & Confusion matrix for Optuna-tuned CNN \\
+    \texttt{07\_resnet\_partial34\_training\_curves.png} & Training curves for ResNet18 Partial FT (L3+L4) \\
+    \texttt{07\_resnet\_partial34\_confusion\_matrix.png} & Confusion matrix for ResNet18 Partial FT (L3+L4) \\
+    \texttt{08\_efficientnet\_confusion\_matrix.png} & Confusion matrix for EfficientNet-B0 Partial FT \\
+    \texttt{09\_error\_analysis\_confusion\_matrix.png} & Detailed confusion matrix from error analysis \\
+    \texttt{10\_gradcam\_correct\_classification.jpg} & Grad-CAM for a correctly classified sample \\
+    \texttt{10\_gradcam\_misclassified.jpg} & Grad-CAM for a misclassified sample \\
+    \bottomrule
+\end{longtable}
+
+\end{document}

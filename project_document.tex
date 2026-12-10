@@ -1,0 +1,394 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{ragged2e}
+\usepackage{setspace}
+\setspace{1.15} % Slightly increase line spacing for academic readability
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    pdftitle={Industrial Visual Inspection System: Mathematical Foundations and Architectural Analysis},
+    pdfauthor={Pradhuman Kumar Soni},
+    pdfsubject={Computer Vision, Deep Learning, Mathematical Modeling},
+    pdfkeywords={CNN, PyTorch, Industrial Inspection, ResNet, EfficientNet, Transfer Learning},
+}
+
+\begin{document}
+
+% --- Table of Contents ---
+\tableofcontents
+\clearpage
+
+% --- Section 1: Introduction ---
+\section{Introduction}
+\subsection{Project Context and Vision}
+The Industrial Visual Inspection System represents a rigorous, scientifically validated endeavor to automate defect detection in manufacturing environments using state-of-the-art computer vision architectures. In contemporary industrial settings, the rapid and accurate identification of microscopic and macroscopic anomalies on product surfaces (such as magnetic tiles) is paramount for maintaining quality control and minimizing operational losses. Unlike conventional deep learning applications that optimize strictly for benchmark accuracy, this project is predicated on a holistic engineering philosophy: \textit{Think like a Research Scientist. Build like an ML Engineer. Deploy like an MLOps Engineer.}
+
+To that end, this document serves as a comprehensive mathematical and architectural exposition of the models utilized within the project's experimentation pipeline. The project is presently in its early to mid-development phases, having established a robust engineering foundation. As we proceed into model development and statistical validation, a rigorous theoretical understanding of the underlying architectures is required.
+
+\subsection{Research Objectives}
+The primary objectives of the modeling phase within this system include:
+\begin{enumerate}[label=(\roman*)]
+    \item \textbf{Architectural Progression:} Systematically designing, training, and evaluating models ranging from custom baseline Convolutional Neural Networks (CNNs) to highly complex, deep architectures.
+    \item \textbf{Transfer Learning Evaluation:} Investigating the efficacy of pre-trained architectures, specifically Residual Networks (ResNet) and EfficientNet, through mathematically grounded fine-tuning strategies.
+    \item \textbf{Mathematical Rigor and Explainability:} Formulating the forward and backward propagation dynamics mathematically to ensure model behavior is deeply understood, thereby enabling effective explainable AI (XAI) integration, such as Gradient-weighted Class Activation Mapping (Grad-CAM).
+    \item \textbf{Statistical Validation:} Establishing a framework where every improvement in model performance is statistically validated against null hypotheses.
+\end{enumerate}
+
+This document meticulously dissects each network topology utilized in the codebase, establishing the mathematical axioms and operations that govern feature extraction, regularization, optimization, and final classification.
+
+\clearpage
+% --- Section 2: Mathematical Foundations ---
+\section{Mathematical Foundations of Deep Neural Networks}
+Before dissecting specific architectures, it is necessary to rigorously define the fundamental mathematical operations that constitute modern Convolutional Neural Networks \cite{goodfellow2016deep, lecun1998gradient}.
+
+\subsection{The Convolution Operation}
+The foundation of any CNN is the convolutional layer, which acts as a spatially invariant feature extractor. Let $\mathcal{I} \in \mathbb{R}^{C_{in} \times H \times W}$ represent a multi-channel input tensor, where $C_{in}$ is the number of input channels, $H$ is the height, and $W$ is the width. Let $\mathcal{K} \in \mathbb{R}^{C_{out} \times C_{in} \times m \times n}$ represent the learnable convolutional kernel (or filter), where $C_{out}$ is the number of output channels, and $m, n$ are the spatial dimensions of the kernel.
+
+The discrete 2D cross-correlation operation (referred to uniformly as convolution in deep learning) producing the output feature map $\mathcal{O} \in \mathbb{R}^{C_{out} \times H' \times W'}$ is defined pointwise as:
+\begin{equation}
+    \mathcal{O}_{c_{out}}(i, j) = \sum_{c_{in}=1}^{C_{in}} \sum_{u=0}^{m-1} \sum_{v=0}^{n-1} \mathcal{I}_{c_{in}}(i \cdot S + u, j \cdot S + v) \mathcal{K}_{c_{out}, c_{in}}(u, v) + b_{c_{out}}
+\end{equation}
+for $c_{out} \in \{1, \dots, C_{out}\}$. Here, $S$ denotes the stride of the convolution, which governs the spatial downsampling, and $b \in \mathbb{R}^{C_{out}}$ is the learnable bias vector. 
+
+To maintain spatial dimensions, zero-padding $P$ is often symmetrically applied to the input tensor. The spatial dimensions of the output feature map $\mathcal{O}$ are rigorously determined by the following ceiling functions:
+\begin{equation}
+    H' = \left\lfloor \frac{H + 2P - m}{S} \right\rfloor + 1, \quad W' = \left\lfloor \frac{W + 2P - n}{S} \right\rfloor + 1
+\end{equation}
+
+During backpropagation, the gradient of the loss $\mathcal{L}$ with respect to the kernel weights $\mathcal{K}$ is computed via the chain rule, manifesting mathematically as a convolution between the input tensor and the gradient of the loss with respect to the output:
+\begin{equation}
+    \frac{\partial \mathcal{L}}{\partial \mathcal{K}_{c_{out}, c_{in}}(u, v)} = \sum_{i} \sum_{j} \mathcal{I}_{c_{in}}(i \cdot S + u, j \cdot S + v) \frac{\partial \mathcal{L}}{\partial \mathcal{O}_{c_{out}}(i, j)}
+\end{equation}
+
+\subsection{Non-linear Activation Functions}
+Convolution is inherently a linear affine transformation. To learn highly complex, non-linear representations of industrial defects, non-linear activation functions are applied element-wise to the pre-activation tensors \cite{glorot2011deep}.
+
+\subsubsection{Rectified Linear Unit (ReLU)}
+Throughout the baseline and custom complex architectures, the Rectified Linear Unit (ReLU) is universally employed. ReLU is defined as:
+\begin{equation}
+    f(x) = \max(0, x)
+\end{equation}
+The partial derivative of the ReLU function, essential for gradient descent optimization, operates as an indicator function or Heaviside step function:
+\begin{equation}
+    f'(x) = \mathbf{1}_{x > 0} = 
+    \begin{cases} 
+      1, & \text{if } x > 0 \\
+      0, & \text{if } x \leq 0 
+   \end{cases}
+\end{equation}
+ReLU explicitly addresses the vanishing gradient problem inherent in deep networks utilizing sigmoid or hyperbolic tangent activations, allowing for unattenuated gradient flow for positive activations.
+
+\subsection{Spatial Pooling and Downsampling}
+Pooling layers induce spatial invariance to minor translations and reduce the spatial dimensionality (and thus the parameter count) of subsequent layers. For an input feature map $X$, a pooling operation with kernel size $F \times F$ and stride $S$ yields an output $Y$:
+
+\subsubsection{Max Pooling}
+Max pooling extracts the most prominent feature within a localized region, which is particularly effective for isolating distinct defect edges (e.g., cracks or blowholes):
+\begin{equation}
+    Y_{i, j} = \max_{u, v \in \{0, \dots, F-1\}} X_{i \cdot S + u, \ j \cdot S + v}
+\end{equation}
+
+\subsubsection{Adaptive Average Pooling}
+Prior to flattening for the fully connected classification head, Adaptive Average Pooling is utilized to dynamically collapse spatial dimensions $(H, W)$ to a fixed size (e.g., $1 \times 1$), irrespective of the input tensor's original spatial resolution:
+\begin{equation}
+    Y_{c} = \frac{1}{H \times W} \sum_{i=0}^{H-1} \sum_{j=0}^{W-1} X_{c, i, j}
+\end{equation}
+This operation maps the feature maps directly to a 1D vector representing global contextual information.
+
+\subsection{Regularization and Normalization Techniques}
+To ensure robust generalization and stabilize optimization, the architectures in this project employ Batch Normalization and Dropout.
+
+\subsubsection{Batch Normalization (BatchNorm)}
+Batch Normalization mitigates internal covariate shift by normalizing the activations of a given layer across a mini-batch \cite{ioffe2015batch}. Let $\mathcal{B} = \{x_1, \dots, x_M\}$ represent a mini-batch of activations for a specific channel. The mean $\mu_{\mathcal{B}}$ and variance $\sigma_{\mathcal{B}}^2$ are calculated as:
+\begin{equation}
+    \mu_{\mathcal{B}} = \frac{1}{M} \sum_{i=1}^M x_i, \quad \sigma_{\mathcal{B}}^2 = \frac{1}{M} \sum_{i=1}^M (x_i - \mu_{\mathcal{B}})^2
+\end{equation}
+The activations are subsequently normalized and scaled via learnable parameters $\gamma$ and $\beta$:
+\begin{equation}
+    \hat{x}_i = \frac{x_i - \mu_{\mathcal{B}}}{\sqrt{\sigma_{\mathcal{B}}^2 + \epsilon}}, \quad y_i = \gamma \hat{x}_i + \beta
+\end{equation}
+where $\epsilon$ is a small constant ensuring numerical stability. During inference, running averages of the mean and variance are utilized instead of mini-batch statistics.
+
+\subsubsection{Dropout Regularization}
+To prevent overfitting, particularly in fully connected layers, Dropout is applied \cite{srivastava2014dropout}. During training, each neuron is temporarily omitted from the network with probability $p$. Mathematically, this is represented by element-wise multiplication with a Bernoulli random vector $\mathbf{r} \sim \text{Bernoulli}(1-p)$:
+\begin{equation}
+    \mathbf{y} = \mathbf{r} \odot \mathbf{x}
+\end{equation}
+To preserve the expected value of the activations during inference, the weights are scaled by $1-p$ (or equivalently, activations are scaled by $\frac{1}{1-p}$ during training).
+
+\subsection{Objective Function: Categorical Cross-Entropy}
+For the classification of magnetic tile defects into $C=6$ distinct classes, the final fully connected layer outputs a vector of unnormalized logits $\mathbf{z} \in \mathbb{R}^C$. The Softmax function maps these logits to a discrete probability distribution $\mathbf{p}$:
+\begin{equation}
+    p_c = \text{Softmax}(\mathbf{z})_c = \frac{\exp(z_c)}{\sum_{k=1}^C \exp(z_k)}, \quad \forall c \in \{1, \dots, C\}
+\end{equation}
+The network's parameters $\Theta$ are optimized by minimizing the expected Categorical Cross-Entropy Loss over a dataset $\mathcal{D}$:
+\begin{equation}
+    \mathcal{L}_{CE}(\Theta) = - \mathbb{E}_{(x, y) \sim \mathcal{D}} \left[ \sum_{c=1}^C \mathbf{1}_{y=c} \log(p_c) \right]
+\end{equation}
+where $\mathbf{1}_{y=c}$ is the Dirac delta/indicator function equal to 1 if the true label $y$ corresponds to class $c$, and 0 otherwise.
+
+\subsection{Optimization Algorithms}
+Optimization is performed using variants of Gradient Descent. The stochastic gradient descent (SGD) update rule with learning rate $\eta$ is:
+\begin{equation}
+    \Theta_{t+1} = \Theta_t - \eta \nabla_{\Theta} \mathcal{L}_{CE}(\Theta_t)
+\end{equation}
+Advanced models utilize the Adam optimizer \cite{kingma2014adam}, which computes individual adaptive learning rates based on estimates of first and second moments of the gradients:
+\begin{equation}
+    m_t = \beta_1 m_{t-1} + (1-\beta_1) g_t, \quad v_t = \beta_2 v_{t-1} + (1-\beta_2) g_t^2
+\end{equation}
+\begin{equation}
+    \hat{m}_t = \frac{m_t}{1-\beta_1^t}, \quad \hat{v}_t = \frac{v_t}{1-\beta_2^t}
+\end{equation}
+\begin{equation}
+    \Theta_{t+1} = \Theta_t - \frac{\eta}{\sqrt{\hat{v}_t} + \epsilon} \hat{m}_t
+\end{equation}
+
+\clearpage
+% --- Section 3: Baseline CNN ---
+\section{The Baseline Convolutional Architecture}
+The iterative modeling process within this project commences with a `BaselineCNN`. This model establishes a performance floor, allowing for an empirical assessment of dataset difficulty before introducing architectural complexity.
+
+\subsection{Architectural Design}
+The `BaselineCNN` processes grayscale input images of dimension $1 \times H \times W$ (where $H=224, W=224$). It is structured as a sequential cascade of three convolutional blocks followed by a classification head.
+
+Let $\Phi_{base}$ denote the sequence of transformations. The feature extraction backbone consists of three identical block structures defined as $\mathcal{B}(C_{in}, C_{out})$:
+\begin{equation}
+    \mathcal{B}(C_{in}, C_{out}) : \mathbf{x} \mapsto \text{MaxPool}_{2\times2}(\text{ReLU}(\text{Conv}_{3\times3}^{C_{in} \to C_{out}}(\mathbf{x})))
+\end{equation}
+The backbone is mathematically expressed as the composition:
+\begin{equation}
+    \mathcal{F}_{base}(\mathbf{x}) = \mathcal{B}(64, 128) \circ \mathcal{B}(32, 64) \circ \mathcal{B}(1, 32)(\mathbf{x})
+\end{equation}
+Due to the $3 \times 3$ convolution with padding $P=1$ and stride $S=1$, the spatial dimensions are conserved during convolution. The subsequent $2 \times 2$ Max Pooling operation halves the spatial dimensions. Thus, an input tensor $\mathbf{x} \in \mathbb{R}^{1 \times 224 \times 224}$ undergoes the following dimensional transformations:
+\begin{itemize}
+    \item \textbf{Block 1:} $1 \times 224 \times 224 \xrightarrow{\text{Conv}} 32 \times 224 \times 224 \xrightarrow{\text{Pool}} 32 \times 112 \times 112$
+    \item \textbf{Block 2:} $32 \times 112 \times 112 \xrightarrow{\text{Conv}} 64 \times 112 \times 112 \xrightarrow{\text{Pool}} 64 \times 56 \times 56$
+    \item \textbf{Block 3:} $64 \times 56 \times 56 \xrightarrow{\text{Conv}} 128 \times 56 \times 56 \xrightarrow{\text{Pool}} 128 \times 28 \times 28$
+\end{itemize}
+
+\subsection{Classification Head}
+The output feature map $\mathcal{O} \in \mathbb{R}^{128 \times 28 \times 28}$ is compressed via Adaptive Average Pooling to $\mathbb{R}^{128 \times 1 \times 1}$, flattened to a vector $\mathbf{v} \in \mathbb{R}^{128}$, and passed through a single linear affine layer to produce logits for the 6 defect classes:
+\begin{equation}
+    \mathbf{z} = W_{fc} \mathbf{v} + \mathbf{b}_{fc}, \quad \text{where } W_{fc} \in \mathbb{R}^{6 \times 128}, \mathbf{b}_{fc} \in \mathbb{R}^6
+\end{equation}
+This baseline architecture is deliberately simplistic, possessing minimal parameter overhead, making it highly interpretable and less prone to overfitting on small datasets prior to data augmentation.
+
+\clearpage
+% --- Section 4: Complex CNN ---
+\section{The Complex Convolutional Architecture}
+To achieve higher representational capacity and better capture intricate defect textures (such as fine cracks or uneven surfaces), a deeper custom architecture named `ComplexCNN` was engineered and subjected to rigorous hyperparameter tuning via Optuna.
+
+\subsection{Architectural Advancements}
+The `ComplexCNN` spans four sequential blocks, significantly deepening the network and expanding the channel dimensions from $32$ up to $256$. Crucially, this architecture integrates Batch Normalization immediately following every convolution and preceding the ReLU activation. 
+
+A generalized block $\mathcal{B}^*$ in this architecture is mathematically defined as a sequence of two normalized convolutions followed by pooling:
+\begin{equation}
+    \mathcal{C}(x; C_{in}, C_{out}) = \text{ReLU}(\text{BatchNorm}(\text{Conv}_{3\times3}^{C_{in} \to C_{out}}(x)))
+\end{equation}
+\begin{equation}
+    \mathcal{B}^*(C_{in}, C_{mid}, C_{out}) = \text{MaxPool}_{2\times2} \circ \mathcal{C}(\cdot; C_{mid}, C_{out}) \circ \mathcal{C}(\cdot; C_{in}, C_{mid})
+\end{equation}
+
+The full feature extraction backbone $\mathcal{F}_{complex}$ is the composition:
+\begin{equation}
+    \mathcal{F}_{complex} = \mathcal{B}^*(128, 256, 256) \circ \mathcal{B}^*(64, 128, 128) \circ \mathcal{B}^*(32, 64, 64) \circ \mathcal{B}^*(1, 32, 32)
+\end{equation}
+This deep succession of localized operations drastically increases the theoretical Receptive Field (RF) of the network. A neuron in the final $256$-channel feature map is mathematically influenced by a significantly larger spatial region of the original input image compared to the `BaselineCNN`, allowing it to contextualize macroscopic defects like large breaks or extensive fraying.
+
+\subsection{Multi-Layer Classification Head}
+The classification head of the `ComplexCNN` abandons the single linear projection in favor of a Multi-Layer Perceptron (MLP) topology with integrated normalization and stochastic dropout regularization. 
+
+Following Adaptive Average Pooling and flattening, the representation vector $\mathbf{v} \in \mathbb{R}^{256}$ is processed by two fully connected layers before the final classification layer. Let $\mathcal{D}_p$ denote the Dropout operation with probability $p$. The transformations are:
+\begin{align}
+    \mathbf{h}_1 &= \mathcal{D}_{p_1}(\text{ReLU}(\text{BatchNorm}(\mathbf{W}_1 \mathbf{v} + \mathbf{b}_1))) \\
+    \mathbf{h}_2 &= \mathcal{D}_{p_2}(\text{ReLU}(\text{BatchNorm}(\mathbf{W}_2 \mathbf{h}_1 + \mathbf{b}_2))) \\
+    \mathbf{z} &= \mathbf{W}_3 \mathbf{h}_2 + \mathbf{b}_3
+\end{align}
+where $\mathbf{W}_1 \in \mathbb{R}^{128 \times 256}$, $\mathbf{W}_2 \in \mathbb{R}^{64 \times 128}$, and $\mathbf{W}_3 \in \mathbb{R}^{6 \times 64}$. 
+
+The inclusion of Dropout probabilities $p_1$ and $p_2$ (which are optimized as hyperparameters) explicitly enforces sparsity and redundancy within the dense layers, ensuring the network does not memorize the training set, a critical consideration given the inherently imbalanced nature of industrial defect datasets.
+
+\clearpage
+% --- Section 5: Transfer Learning (ResNet18) ---
+\section{Transfer Learning via Residual Networks (ResNet18)}
+Despite the enhancements in `ComplexCNN`, empirical evidence demonstrates that custom models trained from scratch on constrained datasets often fail to match the discriminative power of architectures pre-trained on massive corpora like ImageNet \cite{deng2009imagenet}. Therefore, the project systematically investigates Transfer Learning using ResNet18 \cite{he2016deep}.
+
+\subsection{The Vanishing Gradient and Residual Formulations}
+Deep convolutional networks notoriously suffer from the vanishing gradient problem. According to the chain rule, gradients propagating backwards through $L$ layers involve $L$ matrix multiplications. If the spectral norm of the weight matrices is less than 1, the gradients decay exponentially, severely impeding the optimization of early layers.
+
+ResNet elegantly circumvents this through the introduction of identity shortcut connections. Let $\mathcal{H}(\mathbf{x})$ be the optimal underlying mapping desired for a few stacked layers, with input $\mathbf{x}$. Instead of expecting the stacked layers to directly approximate $\mathcal{H}(\mathbf{x})$, the authors explicitly let these layers approximate a residual function:
+\begin{equation}
+    \mathcal{F}(\mathbf{x}, \{\mathbf{W}_i\}) := \mathcal{H}(\mathbf{x}) - \mathbf{x}
+\end{equation}
+The original mapping is thus perfectly reconstructed by element-wise addition:
+\begin{equation}
+    \mathcal{H}(\mathbf{x}) = \mathcal{F}(\mathbf{x}, \{\mathbf{W}_i\}) + \mathbf{x}
+\end{equation}
+In a standard ResNet block, the residual mapping $\mathcal{F}$ typically comprises two convolutional layers with Batch Normalization and ReLU:
+\begin{equation}
+    \mathcal{F}(\mathbf{x}) = \mathbf{W}_2 \sigma(\text{BN}(\mathbf{W}_1 \mathbf{x}))
+\end{equation}
+where biases are subsumed into the BN layers. The forward pass of the block becomes $\mathbf{y} = \sigma(\mathcal{F}(\mathbf{x}) + \mathbf{x})$. 
+
+Critically, the gradient of the loss $\mathcal{L}$ with respect to the input $\mathbf{x}_l$ of a residual block at layer $l$ can be expressed as:
+\begin{equation}
+    \frac{\partial \mathcal{L}}{\partial \mathbf{x}_l} = \frac{\partial \mathcal{L}}{\partial \mathbf{x}_L} \frac{\partial \mathbf{x}_L}{\partial \mathbf{x}_l} = \frac{\partial \mathcal{L}}{\partial \mathbf{x}_L} \left( 1 + \frac{\partial}{\partial \mathbf{x}_l} \sum_{i=l}^{L-1} \mathcal{F}(\mathbf{x}_i, \mathbf{W}_i) \right)
+\end{equation}
+The scalar `1` in the parenthesis guarantees that gradients are propagated directly back to earlier layers without vanishing, completely revolutionizing the theoretical limits of network depth.
+
+\subsection{Fine-Tuning Strategies in the Codebase}
+The `ResNet18` model in this project utilizes pre-trained ImageNet weights (`ResNet18_Weights.DEFAULT`). Since low-level visual features (edges, textures) are broadly applicable, while high-level features (object parts) are domain-specific, the codebase explores several fine-tuning regimes:
+
+\begin{itemize}
+    \item \textbf{Frozen Feature Extractor:} All residual layers are frozen ($\nabla_{\mathbf{W}} \mathcal{L} = 0$). Only the final classifier is replaced and trained:
+    \begin{equation}
+        \mathbf{z} = \mathbf{W}_{new} \mathbf{v}_{frozen} + \mathbf{b}_{new}, \quad \text{where } \mathbf{W}_{new} \in \mathbb{R}^{6 \times 512}
+    \end{equation}
+    \item \textbf{Partial Unfreezing (Layer 4):} The deepest convolutional block (`layer4`) is unfrozen, allowing the network to adapt its high-level semantic representations to the specific morphology of industrial defects.
+    \item \textbf{Partial Unfreezing (Layer 3 \& 4):} Extensive fine-tuning where both `layer3` and `layer4` gradients are computed and backpropagated, offering a balance between leveraging pre-trained weights and domain adaptation.
+\end{itemize}
+
+\clearpage
+% --- Section 6: Transfer Learning (EfficientNet) ---
+\section{Transfer Learning via EfficientNet}
+To push the boundaries of accuracy-to-parameter efficiency, the project incorporates EfficientNet \cite{tan2019efficientnet}. Unlike traditional architectures that scale arbitrarily by merely adding more layers (ResNet) or increasing filter counts (VGG), EfficientNet relies on a mathematically principled Compound Scaling algorithm.
+
+\subsection{Mathematics of Compound Scaling}
+Scaling up a CNN involves expanding its network width ($w$), depth ($d$), and input image resolution ($r$). Let a base convolutional network be defined as $\mathcal{N} = \bigodot_{i=1}^s \mathcal{F}_i^{L_i}(X_{\langle H_i, W_i, C_i \rangle})$, where $\mathcal{F}_i$ represents a stage repeated $L_i$ times.
+
+The objective of network scaling is to maximize model accuracy for any given resource constraint. EfficientNet formulates this as an optimization problem:
+\begin{align}
+    \max_{d, w, r} \quad & \text{Accuracy}(\mathcal{N}(d, w, r)) \\
+    \text{s.t.} \quad & \mathcal{N}(d, w, r) = \bigodot_{i=1}^s \hat{\mathcal{F}}_i^{d \cdot \hat{L}_i}(X_{\langle r \cdot \hat{H}_i, r \cdot \hat{W}_i, w \cdot \hat{C}_i \rangle}) \\
+    & \text{Memory}(\mathcal{N}) \leq \text{target\_memory} \\
+    & \text{FLOPS}(\mathcal{N}) \leq \text{target\_flops}
+\end{align}
+
+Empirical studies demonstrate that scaling these dimensions independently is sub-optimal. EfficientNet utilizes a compound coefficient $\phi$ to scale width, depth, and resolution in a principled manner:
+\begin{align}
+    \text{depth: } d &= \alpha^\phi \\
+    \text{width: } w &= \beta^\phi \\
+    \text{resolution: } r &= \gamma^\phi \\
+    \text{s.t. } & \alpha \cdot \beta^2 \cdot \gamma^2 \approx 2 \nonumber \\
+    & \alpha \geq 1, \beta \geq 1, \gamma \geq 1 \nonumber
+\end{align}
+where $\alpha, \beta, \gamma$ are constants determined by a small grid search on the baseline network. 
+
+By applying EfficientNet within our industrial inspection pipeline, we leverage a model that intrinsically balances the receptive field size and channel capacity necessary to discern subtle texture anomalies on magnetic tiles without incurring massive computational overhead, facilitating rapid inference on edge devices in manufacturing plants.
+
+\clearpage
+% --- Section 7: Explainable AI (Grad-CAM) ---
+\section{Explainability via Grad-CAM}
+In safety-critical domains such as industrial manufacturing, black-box deep learning models are insufficient. Trust and verification are paramount. To address this, the project incorporates Gradient-weighted Class Activation Mapping (Grad-CAM) \cite{selvaraju2017grad} to produce visual explanations for the CNN's decisions.
+
+\subsection{Mathematical Formulation of Grad-CAM}
+Grad-CAM localizes the regions of the input image that are most heavily weighted by the model when predicting a specific class. 
+
+Let $y^c$ represent the pre-softmax logit for class $c$ (e.g., 'MT\_Crack' or 'MT\_Blowhole'). Let $A^k \in \mathbb{R}^{H \times W}$ denote the $k$-th feature map activation of the final convolutional layer. Grad-CAM computes the gradient of the logit $y^c$ with respect to the feature map activations $A^k$:
+\begin{equation}
+    \frac{\partial y^c}{\partial A^k_{i, j}}
+\end{equation}
+These gradients are global-average-pooled over the width $W$ and height $H$ dimensions (indexed by $i$ and $j$) to obtain the neuron importance weights $\alpha_k^c$:
+\begin{equation}
+    \alpha_k^c = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial y^c}{\partial A^k_{i, j}}
+\end{equation}
+where $Z = H \times W$ is the total number of pixels in the feature map. The weight $\alpha_k^c$ fundamentally captures the "importance" of feature map $k$ for a target class $c$.
+
+The final Grad-CAM heatmap $L^c_{\text{Grad-CAM}} \in \mathbb{R}^{H \times W}$ is computed by performing a weighted combination of the forward activation maps, followed by a ReLU operation:
+\begin{equation}
+    L^c_{\text{Grad-CAM}} = \text{ReLU} \left( \sum_k \alpha_k^c A^k \right)
+\end{equation}
+The application of ReLU is crucial; it ensures that only features having a \textit{positive} influence on the class of interest are highlighted, suppressing pixels that belong to other categories or background noise. The resulting heatmap is subsequently upsampled via bilinear interpolation to match the spatial resolution of the original input image. 
+
+Within the context of this project, analyzing Grad-CAM outputs enables the engineering team to verify whether the model is genuinely localizing physical defects on the magnetic tiles or spuriously correlating predictions with background artifacts or lighting conditions.
+
+\clearpage
+% --- Section 8: Conclusion ---
+\section{Conclusion and Future Directions}
+The architecture and mathematical formulations detailed in this document underscore the rigor applied to the Industrial Visual Inspection System. By systematically transitioning from interpretable baseline CNNs to complex topologies, and ultimately leveraging scientifically proven transfer learning architectures (ResNet18, EfficientNet), the system is optimized for both theoretical validity and empirical performance. 
+
+The ongoing development phases will focus extensively on statistical hypothesis testing to validate the architectural choices outlined herein. Furthermore, incorporating robust, mathematically sound explainability metrics (Grad-CAM) ensures the models remain transparent and accountable. Future iterations of this project will explore attention mechanisms, such as Vision Transformers (ViT) \cite{dosovitskiy2020image}, expanding the mathematical paradigm from localized convolutions to global self-attention architectures to further enhance defect detection accuracy on industrial surfaces.
+
+\clearpage
+
+% --- Bibliography ---
+\begin{thebibliography}{10}
+
+\bibitem{krizhevsky2012imagenet}
+Krizhevsky, A., Sutskever, I., \& Hinton, G. E. (2012). 
+\textit{ImageNet classification with deep convolutional neural networks}. 
+Advances in neural information processing systems, 25.
+
+\bibitem{lecun1998gradient}
+LeCun, Y., Bottou, L., Bengio, Y., \& Haffner, P. (1998). 
+\textit{Gradient-based learning applied to document recognition}. 
+Proceedings of the IEEE, 86(11), 2278-2324.
+
+\bibitem{glorot2011deep}
+Glorot, X., Bordes, A., \& Bengio, Y. (2011). 
+\textit{Deep sparse rectifier neural networks}. 
+In Proceedings of the fourteenth international conference on artificial intelligence and statistics (pp. 315-323). JMLR.
+
+\bibitem{he2016deep}
+He, K., Zhang, X., Ren, S., \& Sun, J. (2016). 
+\textit{Deep residual learning for image recognition}. 
+In Proceedings of the IEEE conference on computer vision and pattern recognition (pp. 770-778).
+
+\bibitem{selvaraju2017grad}
+Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., \& Batra, D. (2017). 
+\textit{Grad-cam: Visual explanations from deep networks via gradient-based localization}. 
+In Proceedings of the IEEE international conference on computer vision (pp. 618-626).
+
+\bibitem{liu2022convnet}
+Liu, Z., Mao, H., Wu, C. Y., Feichtenhofer, C., Darrell, T., \& Xie, S. (2022). 
+\textit{A convnet for the 2020s}. 
+In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition (pp. 11976-11986).
+
+\bibitem{tan2019efficientnet}
+Tan, M., \& Le, Q. (2019). 
+\textit{Efficientnet: Rethinking model scaling for convolutional neural networks}. 
+In International conference on machine learning (pp. 6105-6114). PMLR.
+
+\bibitem{dosovitskiy2020image}
+Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn, D., Zhai, X., Unterthiner, T., ... \& Houlsby, N. (2020). 
+\textit{An image is worth 16x16 words: Transformers for image recognition at scale}. 
+arXiv preprint arXiv:2010.11929.
+
+\bibitem{ioffe2015batch}
+Ioffe, S., \& Szegedy, C. (2015).
+\textit{Batch normalization: Accelerating deep network training by reducing internal covariate shift}.
+In International conference on machine learning (pp. 448-456). PMLR.
+
+\bibitem{srivastava2014dropout}
+Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., \& Salakhutdinov, R. (2014).
+\textit{Dropout: A simple way to prevent neural networks from overfitting}.
+The journal of machine learning research, 15(1), 1929-1958.
+
+\bibitem{kingma2014adam}
+Kingma, D. P., \& Ba, J. (2014).
+\textit{Adam: A method for stochastic optimization}.
+arXiv preprint arXiv:1412.6980.
+
+\bibitem{goodfellow2016deep}
+Goodfellow, I., Bengio, Y., \& Courville, A. (2016).
+\textit{Deep learning}.
+MIT press.
+
+\bibitem{deng2009imagenet}
+Deng, J., Dong, W., Socher, R., Li, L. J., Li, K., \& Fei-Fei, L. (2009).
+\textit{ImageNet: A large-scale hierarchical image database}.
+In 2009 IEEE conference on computer vision and pattern recognition (pp. 248-255). Ieee.
+
+\end{thebibliography}
+
+\end{document}

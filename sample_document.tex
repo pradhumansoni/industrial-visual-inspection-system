@@ -1,0 +1,722 @@
+\documentclass{article} % Default is single column
+\usepackage{amsmath,amssymb} % For mathematical equations
+\usepackage{geometry} % For page margins
+\geometry{a4paper, margin=1in} % Standard margins for single-column
+\usepackage{float} % For [H] placement of figures
+\usepackage{enumitem} % For custom list formatting
+\usepackage{graphicx} % Required for \includegraphics
+\usepackage{hyperref} % For clickable links in table of contents and references
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    pdftitle={Investigating Predictive Dynamics: The Role of Stationarity and Exogenous Variables in Classical Time Series Forecasting for Indian Equity Indices}, % New Title here
+    pdfauthor={Yash Chitransh},
+    pdfsubject={Financial Time Series Forecasting},
+    pdfkeywords={NIFTY 50, Sensex, ARIMA, SARIMAX, Time Series, Forecasting, Stationarity, Exogenous Variables},
+}
+\usepackage{caption} % For better control over captions
+\usepackage{booktabs} % For professional-looking tables
+\usepackage{longtable} % For tables spanning multiple pages
+\usepackage{ragged2e} % For justifying table column content
+% \usepackage{lipsum} % For placeholder text - can be removed if not needed
+
+% Custom commands for consistency
+\newcommand{\realR}{\mathbb{R}} % Real numbers symbol
+\newcommand{\expect}{\mathbb{E}} % Expectation operator
+\newcommand{\result}[1]{\textbf{#1}} % Command to highlight numerical results
+
+\begin{document}
+
+% --- Front Page ---
+\thispagestyle{empty} % No page number on the title page
+\vspace*{\fill} % Pushes content to the center vertically
+\begin{center}
+    \Huge\bfseries SUMMER RESEARCH INTERNSHIP REPORT \par
+    \vspace{1cm}
+    \LARGE\bfseries Investigating Predictive Dynamics: The Role of Stationarity and Exogenous Variables in Classical Time Series Forecasting for Indian Equity Indices \par % Your project title
+    \vspace{1.5cm}
+    \normalsize A Comparative Study Using Classical Statistical Time Series Models \par
+    \vspace{2cm}
+    \Large Submitted by \par
+    \vspace{0.5cm}
+    \huge\bfseries Pradhuman Kumar Soni \par % Your Name
+    \normalsize Roll No.: 25MAC2R15 \par % Your Roll No
+    \vspace{2cm}
+    \Large Under the Guidance of \par
+    \vspace{0.5cm}
+    \huge\bfseries Dr. Y. Sreenivasa Rao \par % Your Guide's Name
+    \normalsize National Institute of Technology, Warangal \par
+    \vspace{2cm}
+    \Large Summer Research Internship \par
+    \normalsize 2026 \par
+\end{center}
+\vspace*{\fill} % Pushes content to the center vertically
+\clearpage
+
+% --- Certificate Page ---
+\thispagestyle{empty} % No page number on this page
+\vspace*{\fill}
+\begin{center}
+    \Huge\bfseries CERTIFICATE \par
+    \vspace{2cm}
+    \Large This is to certify that the internship report entitled \par
+    \vspace{0.5cm}
+    \huge\bfseries Investigating Predictive Dynamics: The Role of Stationarity and Exogenous Variables in Classical Time Series Forecasting for Indian Equity Indices \par % Your project title
+    \vspace{0.5cm}
+    \Large submitted by \bfseries Pradhuman Kumar Soni \normalfont (Roll No. \bfseries 25MAC2R15\normalfont) is a genuine record of the research work carried out during the Summer Research Internship under my guidance at the Faculty of Mathematics, National Institute of Technology, Warangal. \par
+    \vspace{1cm}
+    \Large To the best of my knowledge, this work has not been submitted elsewhere for the award of any degree, diploma or certificate. \par
+    \vspace{3cm}
+    \begin{flushleft}
+        \large\bfseries Dr. Y. Sreenivasa Rao \par % Your Guide's Name
+        \normalsize National Institute of Technology, Warangal \par
+    \end{flushleft}
+\end{center}
+\vspace*{\fill}
+\clearpage
+
+% --- Acknowledgement Page ---
+\thispagestyle{empty} % No page number on this page
+\vspace*{\fill}
+
+\begin{center}
+    {\Huge\bfseries ACKNOWLEDGEMENTS\par}
+    \vspace{1.5cm}
+\end{center}
+
+\begin{justify}
+    \normalsize
+
+    I would like to express my sincere gratitude to my faculty advisor,
+    \bfseries Dr. Y. Sreenivasa Rao\normalfont,
+    National Institute of Technology, Warangal, for his invaluable guidance,
+    continuous encouragement, and constant support throughout this Summer
+    Research Internship. His expertise, constructive feedback, and critical
+    insights played an important role in shaping the direction of this
+    research and in improving my understanding of statistical time series
+    analysis and financial forecasting.
+
+    I am deeply grateful for the opportunity to undertake this research
+    internship at the \bfseries National Institute of Technology, Warangal
+    \normalfont and for the academic environment provided during the course
+    of this work. The opportunity to work on a research-oriented problem
+    involving financial time series forecasting allowed me to apply
+    theoretical concepts to a practical problem and gain valuable experience
+    in statistical modeling, data analysis, model evaluation, and research
+    methodology.
+
+    I would also like to acknowledge the support and resources provided by
+    the institute, which facilitated the successful completion of this
+    project. Access to the necessary computational facilities, academic
+    resources, and research environment was instrumental in carrying out the
+    data analysis, experimentation, model development, and evaluation
+    presented in this report.
+
+    This internship provided me with an opportunity to explore a broad range
+    of classical time series forecasting techniques, including AR, MA, ARMA,
+    ARIMA, SARIMA, and SARIMAX models. I am particularly thankful for the
+    opportunity to investigate important concepts such as stationarity,
+    differencing, rolling-window forecasting, residual diagnostics, and the
+    role of exogenous variables in financial forecasting. The experience has
+    significantly strengthened my understanding of how statistical methods
+    can be applied to real-world financial data.
+
+    I would also like to express my appreciation to everyone who contributed,
+    directly or indirectly, to the successful completion of this research.
+    Their encouragement, discussions, suggestions, and support helped me
+    overcome challenges encountered during the course of the project and
+    motivated me to approach the work with greater rigor and consistency.
+
+    Finally, I extend my heartfelt gratitude to my family and friends for
+    their constant encouragement, patience, motivation, and support
+    throughout the internship. Their continued belief in me provided the
+    motivation necessary to remain focused and complete this research work
+    successfully.
+
+    \begin{flushright}
+        \textbf{Pradhuman Kumar Soni}\\
+        Roll No.: 25MAC2R15
+    \end{flushright}
+
+\end{justify}
+
+\vspace*{\fill}
+\clearpage
+
+% --- Main Title Block (re-using the title command) ---
+% \title{Investigating Predictive Dynamics: The Role of Stationarity and Exogenous Variables in Classical Time Series Forecasting for Indian Equity Indices} % This will be reused for TOC and abstract metadata
+% \author{Pradhuman Kumar Soni} % This will be reused for TOC and abstract metadata
+% \date{August 2026} % This will be reused for TOC and abstract metadata
+% \maketitle % No, because we have a custom title page. The metadata is set in \hypersetup.
+
+\pagenumbering{roman}
+
+\begin{center}
+    {\Huge\bfseries Abstract\par}
+    \vspace{1.5cm}
+\end{center}
+
+This research presents a systematic evaluation of classical statistical time series models for forecasting two major Indian equity indices: the NIFTY 50 and the BSE Sensex. Following the Box--Jenkins methodology, the study compares progressively complex forecasting approaches, beginning with baseline models such as Mean, Naive, and Moving Average forecasts, and extending to Autoregressive (AR), Moving Average (MA), Autoregressive Moving Average (ARMA), Autoregressive Integrated Moving Average (ARIMA), Seasonal ARIMA (SARIMA), and SARIMA with Exogenous Regressors (SARIMAX) models.
+
+A central objective of the study is to investigate the effect of stationarity and modeling strategy on forecasting performance. The analysis compares models applied to raw price levels with models developed using stationary log returns, while ARIMA-family models address non-stationarity through differencing. Model selection is performed using diagnostic analysis and information criteria, while out-of-sample performance is evaluated using consistent 20-day rolling-window forecasts. The models are compared using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and Mean Absolute Percentage Error (MAPE).
+
+The results demonstrate that appropriately addressing non-stationarity and using rolling-window forecasting substantially improves predictive performance. Among the evaluated models, SARIMAX achieved the best overall performance for both indices. For the NIFTY 50, the SARIMAX$(3,1,3)(1,0,1,5)$ model achieved an MAE of 371.23, an RMSE of 517.03, and a MAPE of \textbf{1.69\%}. For the BSE Sensex, SARIMAX$(2,1,2)(2,0,2,5)$ achieved an MAE of 1303.30, an RMSE of 1720.08, and a MAPE of \textbf{1.75\%}. The inclusion of the USD/INR exchange rate as an exogenous variable contributed to the predictive performance of the SARIMAX models.
+
+Residual diagnostics further revealed that, although the best-performing models largely captured the linear dependence structure and produced residuals with limited remaining autocorrelation, the residuals exhibited non-normality and signs of heteroskedasticity and volatility clustering. These findings highlight limitations of classical linear models in fully capturing the complex dynamics of financial markets. The study concludes that ARIMA-family models, particularly SARIMAX combined with rolling-window evaluation and economically relevant exogenous variables, provide an effective classical framework for short-term forecasting of Indian equity indices. Future research may extend this framework through GARCH-family models and advanced machine learning techniques.
+
+\end{abstract}
+
+\clearpage % Start the Table of Contents on a new page
+\tableofcontents % This generates the Table of Contents
+
+\clearpage % Start the main content on a new page
+
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+\subsection{Background and Motivation}
+Financial time series forecasting represents a cornerstone of modern financial engineering, underpinning critical decisions in investment, risk management, and economic policy. Equity indices, particularly those of emerging markets like India's NIFTY 50 and BSE Sensex, are dynamic entities influenced by a multitude of endogenous and exogenous factors. Their inherent non-stationary nature---characterized by trends, time-varying volatility, and complex temporal dependencies---poses significant challenges for traditional statistical modeling approaches. Adhering to the Efficient Market Hypothesis (EMH) \cite{Fama70}, particularly its strong form, suggests that asset prices fully reflect all available information, rendering them unpredictable. However, empirical studies often reveal varying degrees of predictability, especially when applying sophisticated methodologies or focusing on specific market inefficiencies. This motivates a continuous quest for improved forecasting models capable of extracting subtle signals from noisy financial data. This research endeavors to systematically evaluate a spectrum of classical statistical time series models, from simplistic baselines to advanced integrated and seasonal variants, to ascertain their predictive efficacy for Indian equity indices.
+
+\subsection{Research Objectives}
+The primary objectives of this comprehensive study are three-fold:
+\begin{enumerate}[label=(\arabic*)]
+    \item To systematically evaluate and compare the predictive performance of a diverse suite of classical statistical time series models for the NIFTY 50 and BSE Sensex indices, utilizing a consistent and rigorous out-of-sample evaluation framework.
+    \item To critically assess the impact of data stationarity on forecasting quality by comparatively analyzing models applied to raw price levels ($P_t$) versus those trained on stationary-transformed log returns ($r_t$).
+    \item To investigate the role of exogenous variables, specifically the USD/INR exchange rate, in enhancing the forecasting accuracy of classical time series models for Indian equity indices.
+    \item To conduct thorough diagnostic analysis of model residuals ($\hat{\epsilon}_t$) to ensure statistical validity, identify any remaining unmodeled dynamics (e.g., autocorrelation, heteroskedasticity), and inform pathways for further model enhancement.
+\end{enumerate}
+
+
+\section{Literature Review}
+\subsection{Time Series Models in Financial Forecasting}
+The application of time series analysis to financial data has a rich history. Early work by Box and Jenkins \cite{BoxJenkins76} introduced the ARIMA methodology, forming the bedrock for linear time series modeling. However, financial data often exhibits characteristics beyond those assumed by ARIMA, such as volatility clustering, prompting the development of ARCH \cite{Engle82} and GARCH \cite{Bollerslev86} models for conditional variance. The debate around the predictability of financial markets often revolves around concepts of stationarity and efficient market hypothesis \cite{Fama70}.
+
+\subsection{Stationarity and Transformations}
+A core challenge in financial time series is non-stationarity. Raw price series ($P_t$) typically display trends and changing variance, violating the constant mean and variance assumptions required by many classical models. Common approaches to achieve stationarity include:
+\begin{itemize}
+    \item \textbf{Differencing:} Taking the difference between consecutive observations to remove trends. The first difference is defined as $\Delta P_t = P_t - P_{t-1} = (1-B)P_t$, where $B$ is the backshift operator ($B P_t = P_{t-1}$).
+    \item \textbf{Logarithmic Transformation:} Converting prices to log returns ($r_t$), which often stabilizes variance and makes the series closer to stationary. This is a standard practice in financial econometrics \cite{Cont01}.
+    \begin{equation} \label{eq:log_returns}
+        r_t = \ln\left(\frac{P_t}{P_{t-1}}\right)
+    \end{equation}
+\end{itemize}
+
+\subsection{Model Evaluation Methodologies}
+Robust forecast evaluation relies on both accuracy metrics and statistical diagnostic tests \cite{HyndmanKoehler06}.
+\begin{itemize}
+    \item \textbf{Accuracy Metrics:} Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and Mean Absolute Percentage Error (MAPE) are widely used. MAPE is particularly useful for financial applications as it provides a scale-independent percentage error.
+    \item \textbf{Diagnostic Tests:} To ensure the adequacy of time series models, it is crucial to perform rigorous diagnostic checking of the residuals \cite{Hamilton94}.
+    \begin{itemize}
+        \item \textbf{Augmented Dickey-Fuller (ADF) Test:} For assessing the null hypothesis of a unit root (non-stationarity) in a time series \cite{DickeyFuller79}. The test involves estimating a regression of the form:
+        \begin{equation} \label{eq:adf}
+            \Delta y_t = \alpha + \beta t + \gamma y_{t-1} + \sum_{i=1}^p \delta_i \Delta y_{t-i} + \epsilon_t
+        \end{equation}
+        and testing if $\gamma = 0$.
+        \item \textbf{Ljung-Box Test:} For detecting significant autocorrelation in model residuals, ensuring they resemble white noise \cite{LjungBox78}. The test statistic is given by:
+        \begin{equation} \label{eq:ljung_box}
+            Q = N(N+2) \sum_{k=1}^{h} \frac{\hat{\rho}_k^2}{N-k}
+        \end{equation}
+        where $N$ is the sample size, $h$ is the number of lags, and $\hat{\rho}_k$ is the sample autocorrelation at lag $k$.
+        \item \textbf{Residual Plots:} Visual inspection of residuals for patterns, heteroskedasticity, and outliers.
+    \end{itemize}
+    \item \textbf{Rolling Window Forecasts:} This out-of-sample validation technique, where the model is periodically re-estimated on an expanding or rolling window of data, better simulates real-world forecasting scenarios than a fixed train-test split.
+\end{itemize}
+
+\section{Data Collection and Preprocessing}
+\subsection{Data Sources and Collection}
+For this study, historical daily price data for two prominent Indian equity indices were utilized. The NIFTY 50 index (\texttt{\string^NSEI}) data was programmatically fetched from Yahoo Finance, covering a period from September 17, 2007, to April 30, 2026. The BSE Sensex 30 index data was sourced from a local CSV file (\texttt{BSE\_Sensex\_30\_Historical\_Data.csv}), spanning from 2010 to 2026. To explore the impact of exogenous variables, the USD/INR exchange rate (\texttt{USDINR=X}) was also obtained from Yahoo Finance for the corresponding periods. This multi-source approach ensures data richness and relevance to the Indian financial market context.
+
+\subsection{Data Cleaning and Transformation}
+The raw datasets underwent a standardized preprocessing pipeline to ensure data quality and suitability for time series modeling:
+\begin{enumerate}[label=(\arabic*)]
+    \item \textbf{Data Type Normalization:} Price-related fields, initially loaded as strings (e.g., 'Price', 'Open', 'High', 'Low'), were meticulously converted to floating-point numeric types, addressing locale-specific comma delimiters where necessary.
+    \item \textbf{Temporal Indexing:} The 'Date' column was parsed into datetime objects and set as the DataFrame's index, enabling robust time-based operations.
+    \item \textbf{Frequency Harmonization:} Both datasets were re-indexed to a standard business day frequency (\texttt{asfreq('B')}). This step ensures consistency by accounting for non-trading days (weekends, public holidays).
+    \item \textbf{Missing Value Imputation:} Any gaps introduced by re-indexing or inherent in the raw data were filled using forward-fill (\texttt{ffill()}) interpolation. This maintains the continuity of the time series, a prerequisite for many classical models.
+    \item \textbf{Log Returns Calculation:} A critical transformation involved computing logarithmic returns ($r_t$) from the adjusted closing prices ($P_t$), as defined in Equation \ref{eq:log_returns}.
+\end{enumerate}
+
+\subsection{Stationarity Testing and Visualizations}
+The cornerstone of classical time series analysis is the assumption of stationarity. The Augmented Dickey-Fuller (ADF) test \cite{DickeyFuller79}, as shown in Equation \ref{eq:adf}, was applied to empirically verify this property for both raw price series and their corresponding log returns:
+\begin{itemize}
+    \item \textbf{Raw Price Series:} For both NIFTY 50 and BSE Sensex, the ADF test consistently yielded high p-values ($>$ \result{0.05}) and test statistics above critical values, leading to the conclusion that the raw price series are \textbf{non-stationary}.
+    \item \textbf{Log Returns Series:} In stark contrast, the ADF test on the log returns series for both indices produced very low p-values ($<$ \result{0.05}), indicating strong evidence to reject the null hypothesis of a unit root. This confirmed that the log returns series are \textbf{stationary}.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY50_price_plot.png}
+    \caption{NIFTY 50 Price (2008 - 2026). Shows clear upward trend, indicating non-stationarity.}
+    \label{fig:nifty_price_data}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY_log_returns.png}
+    \caption{NIFTY 50 Daily Log Returns. Mean-reverting behavior around zero suggests stationarity.}
+    \label{fig:nifty_log_returns_data}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_price.png}
+    \caption{BSE Sensex Price (2010 - 2026). Exhibits similar non-stationary trend as NIFTY 50.}
+    \label{fig:sensex_price_data}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_log_returns.png}
+    \caption{BSE Sensex Daily Log Returns. Also demonstrates stationary characteristics.}
+    \label{fig:sensex_log_returns_data}
+\end{figure}
+
+\subsection{Train-Test Split}
+To ensure a robust evaluation of out-of-sample forecasting performance, the preprocessed data was chronologically split into distinct training and testing sets. An \result{80\%} / \result{20\%} ratio was adopted, dedicating \result{80\%} of the earliest observations for model training and parameter estimation, and reserving the subsequent \result{20\%} for unbiased performance assessment. This strict chronological partitioning is crucial to avoid look-ahead bias, ensuring that the models are evaluated only on data that would not have been available at the time of forecasting.
+
+\section{Methodology and Model Specifications}
+The research employs a systematic, comparative methodology following the Box–Jenkins iterative process. Each model is first identified, then estimated on the training data, followed by rigorous diagnostic checking of its residuals \cite{Hamilton94}, and finally, out-of-sample forecasting. Model performance is primarily ranked by Mean Absolute Percentage Error (MAPE), complemented by Mean Absolute Error (MAE) and Root Mean Squared Error (RMSE). Rolling window forecasting is consistently applied across advanced models to simulate real-world scenarios where models are periodically retrained.
+
+\subsection{Baseline Models}
+Baseline models provide foundational benchmarks, offering computationally inexpensive forecasts against which more complex models must demonstrate superior performance.
+
+\begin{table}[H]
+    \centering
+    \caption{Baseline Model Performance Summary (MAPE\%)}
+    \label{tab:baseline_performance}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Model} & \textbf{NIFTY 50 MAPE (\%)} & \textbf{Sensex MAPE (\%)} \\
+        \midrule
+        Mean Forecast & \result{61.24} & \result{57.50} \\
+        Naive Forecast & \result{19.16} & \result{19.54} \\
+        Moving Average (30-day) & \result{23.86} & \result{18.41} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{enumerate}[label=(\arabic*)]
+    \item \textbf{Mean Forecast:} This model predicts the average of all historical prices observed in the training set for every future time step.
+    \begin{equation} \label{eq:mean_forecast}
+        \hat{P}_{t+h|t} = \bar{P}_T = \frac{1}{T}\sum_{i=1}^{T} P_i
+    \end{equation}
+    where $T$ is the length of the training data.
+    \textit{Critique:} Its inherent assumption of a constant mean makes it fundamentally unsuitable for trending financial series. The observed high MAPE values (Table \ref{tab:baseline_performance}) for both NIFTY 50 (\result{61.24\%}) and Sensex (\result{57.50\%}) underscore its inadequacy for dynamic equity indices. This poor performance is a direct consequence of the non-stationarity of equity prices, where the mean is not constant over time.
+
+    \item \textbf{Naive Forecast:} Often termed the ``Random Walk'' forecast, this model assumes that the price at any future time step will be equal to the last observed price from the training data.
+    \begin{equation} \label{eq:naive_forecast}
+        \hat{P}_{t+h|t} = P_t
+    \end{equation}
+    where $P_t$ is the last price in the training set.
+    \textit{Performance:} This simple model proved surprisingly robust (Table \ref{tab:baseline_performance}), yielding MAPE of \result{19.16\%} for NIFTY 50 and \result{19.54\%} for Sensex. Its effectiveness in financial markets, often serving as a challenging benchmark, reflects the strong day-to-day persistence in price levels, consistent with the weak form of the Efficient Market Hypothesis.
+
+    \item \textbf{Moving Average Forecast (30-day):} This baseline forecasts the average of the most recent $w$ (here, $w=\result{30}$) observations from the training data.
+    \begin{equation} \label{eq:moving_average_forecast}
+        \hat{P}_{t+h|t} = \frac{1}{w}\sum_{i=0}^{w-1} P_{t-i}
+    \end{equation}
+    \textit{Performance:} As shown in Table \ref{tab:baseline_performance}, the \result{30}-day moving average achieved MAPE values of \result{23.86\%} for NIFTY 50 and \result{18.41\%} for Sensex. For NIFTY 50, it performed worse than the Naive forecast, whereas for Sensex it slightly outperformed the Naive model. This inconsistency suggests that a fixed-size window of past information is not always superior to simply extrapolating the last known value, especially in markets with varying momentum.
+\end{enumerate}
+\textit{Conclusion for Baselines:} The relatively high error rates of these simple models, particularly compared with the ARIMA-family models using rolling forecasts, underscore the necessity of employing more sophisticated statistical techniques capable of discerning underlying patterns and trends in financial time series.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY50_baseline_models_compare.png}
+    \caption{NIFTY 50 Baseline Forecast vs. Actual. Illustrates the performance of baseline forecasts for a trending series.}
+    \label{fig:nifty_baseline_forecast}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_baseline_models_compare.png}
+    \caption{BSE Sensex Baseline Forecast vs. Actual. Illustrates the performance of baseline forecasts for a trending series.}
+    \label{fig:bse_baseline_forecast}
+\end{figure}
+
+\subsection{Autoregressive (AR) Models}
+AR models posit that a series' current value is a linear function of its own past values and a stochastic error term ($\epsilon_t$). Since AR models assume stationarity, they were applied to the log returns ($r_t$) of the indices. The order $p$ (number of past lags) is typically identified by examining the Partial Autocorrelation Function (PACF) plot, which measures the direct correlation between $r_t$ and $r_{t-k}$, controlling for intermediate lags.
+\begin{equation} \label{eq:ar_model}
+    r_t = c + \phi_1 r_{t-1} + \phi_2 r_{t-2} + \dots + \phi_p r_{t-p} + \epsilon_t
+    = c + \sum_{i=1}^{p} \phi_i B^i r_t + \epsilon_t
+\end{equation}
+where $c$ is a constant, $\phi_i$ are autoregressive coefficients, and $\epsilon_t \sim \mathcal{N}(0, \sigma^2)$.
+\textit{Order Selection:} Initial PACF plots for both NIFTY 50 and Sensex log returns (Figures \ref{fig:nifty_acf_pacf_returns} and \ref{fig:sensex_acf_pacf_returns}) indicated significant spikes at lags \result{5} and \result{6}. However, formal LLR (Log-Likelihood Ratio) tests comparing successive AR models often showed that higher orders did not yield statistically significant improvements in model fit. The LLR test statistic is $LR = 2(\ln L_2 - \ln L_1)$, where $L_1$ and $L_2$ are the maximized log-likelihoods of the restricted and unrestricted models, respectively.
+
+
+\textit{Performance \& Critique:} For NIFTY 50, AR(1) yielded a MAPE of approximately \result{6.21\%}, while for Sensex, AR(1) achieved approximately \result{7.35\%}. While improving on several baseline approaches, the forecasts derived from AR models on log returns (then transformed back to prices by $P_{t+h} = P_t \exp(\hat{r}_{t+h})$) tended to revert towards the mean for longer horizons. This is because log returns often exhibit mean-reverting behavior, which, when compounded, can lead to price forecasts that flatten out, failing to capture the persistent upward trend of equity indices.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY50_PACF.png}
+    \caption{PACF of NIFTY 50 Log Returns. Used for AR and MA order identification.}
+    \label{fig:nifty_acf_pacf_returns}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_pacf.png}
+    \caption{ACF and PACF of BSE Sensex Log Returns. Used for AR and MA order identification.}
+    \label{fig:sensex_acf_pacf_returns}
+\end{figure}
+
+\subsection{Moving Average (MA) Models}
+MA models express the current value of a series as a linear combination of past forecast error terms ($\epsilon_t$). Like AR models, they require stationary data and were therefore applied to log returns. The order $q$ (number of past error lags) is typically determined using the Autocorrelation Function (ACF) plot, which measures the total correlation between $r_t$ and $r_{t-k}$.
+\begin{equation} \label{eq:ma_model}
+    r_t = \mu + \epsilon_t + \theta_1 \epsilon_{t-1} + \theta_2 \epsilon_{t-2} + \dots + \theta_q \epsilon_{t-q}
+    = \mu + (1 + \sum_{j=1}^{q} \theta_j B^j) \epsilon_t
+\end{equation}
+where $\mu$ is the mean of the series and $\theta_j$ are moving average coefficients.
+\textit{Order Selection:} ACF plots for NIFTY 50 log returns suggested significant lags at \result{3} and \result{6}, while for Sensex, lags \result{5} and \result{6} were prominent. Similar to AR models, LLR tests often indicated that simpler MA(1) models were sufficient, with higher orders not providing statistically significant gains.
+\textit{Performance \& Critique:} MA(1) for NIFTY 50 resulted in a MAPE of approximately \result{6.29\%}, while for Sensex, MA(1) achieved approximately \result{7.40\%}. These results were comparable to, or slightly better than, AR models, but faced the same fundamental limitation: forecasts derived from mean-reverting log returns struggled to capture the long-term price trend, leading to flattened predictions and sub-optimal performance for longer horizons.
+
+\subsection{Autoregressive Moving Average (ARMA) Models}
+ARMA models combine the strengths of both AR and MA components, making them capable of capturing more complex autocorrelation structures in stationary time series. They are defined by orders $(p,q)$, where $p$ is the AR order and $q$ is the MA order, and were applied to log returns. Optimal orders are often selected by minimizing information criteria like AIC (Akaike Information Criterion) or BIC (Bayesian Information Criterion).
+\begin{equation} \label{eq:arma_model}
+    r_t = c + \sum_{i=1}^{p} \phi_i r_{t-i} + \epsilon_t + \sum_{j=1}^{q} \theta_j \epsilon_{t-j}
+\end{equation}
+\textit{Order Selection:} A grid search minimizing AIC for various $(p,q)$ combinations on log returns identified ARMA(\result{6},\result{6}) as optimal for NIFTY 50 (MAPE $\approx$\result{6.06\%}) and ARMA(\result{4},\result{6}) for Sensex (MAPE $\approx$\result{19.63\%}).
+\textit{Diagnostic Checking (ARMA(6,6) NIFTY 50):} The residuals for ARMA(\result{6},\result{6}) on NIFTY 50 were found to be stationary (ADF test) and exhibited no significant autocorrelation (Ljung-Box p $>$ \result{0.05}), indicating that the model had successfully captured the linear dependence in the log returns. However, the QQ-plot showed clear deviations from normality in the tails, and a histogram revealed leptokurtosis, consistent with financial data.
+\textit{Critique (ARMA(4,6) Sensex):} Despite statistical adequacy in fitting log returns, the ARMA(\result{4},\result{6}) model for Sensex produced a high MAPE of approximately \result{19.63\%}. This highlights an important limitation: models well-fitted to stationary returns, when compounded back to price levels for long horizons, may fail to extrapolate a persistent trend effectively. This demonstrates a critical challenge in financial forecasting: a model that statistically explains returns well does not always translate to accurate long-term price level forecasts.
+
+\subsection{Autoregressive Integrated Moving Average (ARIMA) Models}
+ARIMA models directly address non-stationarity by incorporating an ``Integrated'' (I) component, which refers to differencing the series $d$ times before applying AR and MA terms. This allows ARIMA models to be fitted directly on raw, non-stationary price series. The model is denoted as ARIMA$(p,d,q)$.
+\begin{equation} \label{eq:arima_model}
+    (1 - \sum_{i=1}^{p} \phi_i B^i)(1-B)^d P_t = (1 + \sum_{j=1}^{q} \theta_j B^j) \epsilon_t
+\end{equation}
+\textit{Differencing Order ($d$):} The ADF test confirmed that the first-differenced price series for both indices were stationary. Thus, $d=\result{1}$ was selected for all ARIMA models.
+\textit{Order Selection:} An AIC-based grid search for $(p, \result{1}, q)$ orders identified ARIMA(\result{6},\result{1},\result{6}) for NIFTY 50 and ARIMA(\result{5},\result{1},\result{3}) for Sensex as optimal.
+\textit{Diagnostic Checking:} Residuals from these ARIMA models were stationary (ADF test) and passed the Ljung-Box test for autocorrelation (p $>$ \result{0.05}). However, diagnostic plots still showed heavy tails and heteroskedasticity (volatility clustering) in the residuals, indicating that while the mean process was well-modeled, the variance process was not.
+\textit{Performance with Rolling Forecasts:} Applying a \result{20}-day rolling window forecast significantly improved performance, as the model could adapt to recent market dynamics.
+\begin{itemize}
+    \item \textbf{NIFTY 50:} ARIMA(\result{1},\result{1},\result{1}) achieved a MAPE of approximately \result{19.15\%}, while ARIMA(\result{6},\result{1},\result{6}) achieved approximately \result{19.08\%} in the reported overall error table. These values are substantially higher than the corresponding SARIMA and SARIMAX rolling forecasts, indicating that for NIFTY 50, basic ARIMA on prices struggled, possibly due to uncaptured seasonal or exogenous effects.
+    \item \textbf{Sensex:} The \result{20}-day rolling-window ARIMA W=20 achieved a MAPE of $\approx$\result{1.77\%}. This was a substantial improvement over ARMA models on log returns, confirming ARIMA's effectiveness in modeling non-stationary price series directly.
+\end{itemize}
+\textit{Conclusion for ARIMA:} ARIMA models demonstrated that explicitly handling non-stationarity through differencing can substantially improve forecasting performance. For the Sensex, the consistent \result{20}-day rolling ARIMA W=20 result at $\approx$\result{1.77\%} showed strong performance, though it was later outperformed by SARIMAX.
+
+\subsection{Seasonal ARIMA (SARIMA) Models}
+SARIMA extends ARIMA by incorporating seasonal components, denoted as $(P, D, Q)_s$, where $s$ is the seasonal period. For daily financial data, a weekly seasonality of $s=\result{5}$ (representing \result{5} trading days) was initially considered.
+\begin{equation} \label{eq:sarima_model}
+    (1 - \sum_{i=1}^{p} \phi_i B^i)(1 - \sum_{k=1}^{P} \Phi_k B^{sk})(1-B)^d(1-B^s)^D P_t = (1 + \sum_{j=1}^{q} \theta_j B^j)(1 + \sum_{l=1}^{Q} \Theta_l B^{sl}) \epsilon_t
+\end{equation}
+where $\Phi_k$ and $\Theta_l$ are seasonal AR and MA coefficients, respectively.
+\textit{Seasonality Check:} A Seasonal-Trend decomposition using Loess (STL) analysis was performed. It clearly revealed a strong upward trend in both NIFTY 50 and Sensex price data but indicated \textbf{no meaningful weekly seasonality} (seasonal component negligibly small). Therefore, the seasonal differencing order $D=\result{0}$ was used.
+\textit{Order Selection:} An AIC grid search for $(p,d,q)(P,D,Q)_s$ combinations, with $d=\result{1}$ and $D=\result{0}$, led to SARIMA(\result{1},\result{1},\result{1})(\result{1},\result{0},\result{1},\result{5}) for NIFTY 50 and SARIMA(\result{3},\result{1},\result{3})(\result{1},\result{0},\result{1},\result{5}) for Sensex as optimal.
+\textit{Performance with Rolling Forecasts (20-day window):}
+\begin{itemize}
+    \item \textbf{NIFTY 50:} SARIMA(\result{1},\result{1},\result{1})(\result{1},\result{0},\result{1},\result{5}) achieved a MAPE of approximately \result{1.73\%}. This indicated a substantial improvement over the basic ARIMA models for NIFTY 50, suggesting that even weak seasonal components or higher model complexity within the SARIMA framework can capture additional dynamics.
+    \item \textbf{Sensex:} SARIMA(\result{3},\result{1},\result{3})(\result{1},\result{0},\result{1},\result{5}) achieved a MAPE of approximately \result{1.79\%}.
+\end{itemize}
+\textit{Critique:} For NIFTY 50, SARIMA significantly improved over the reported non-rolling ARIMA results, achieving a MAPE of approximately \result{1.73\%}. For Sensex, SARIMA achieved approximately \result{1.79\%}, which was slightly worse than both ARIMA W=20 at $\approx$\result{1.77\%} and SARIMAX at $\approx$\result{1.75\%}. Thus, the seasonal component did not provide a consistent predictive advantage across the two indices, aligning with the weak seasonality observed in the STL decomposition.
+
+\subsection{SARIMA with Exogenous Regressors (SARIMAX) Models}
+SARIMAX models are the most comprehensive, extending SARIMA by incorporating exogenous (external) variables ($x_{k,t}$). This allows the model to leverage additional predictive information beyond the series' own past values and errors.
+\begin{equation} \label{eq:sarimax_model}
+    P_t = \mu + \phi(B)\tilde{\phi}(B^s)(1-B)^d(1-B^s)^D P_t + \sum_{k=1}^{M} \beta_k x_{k,t} + \nu_t
+\end{equation}
+where $\mu$ is a constant, $\phi(B)$, $\tilde{\phi}(B^s)$, $(1-B)^d$, $(1-B^s)^D$, are the non-seasonal AR, seasonal AR, non-seasonal differencing, and seasonal differencing components respectively. $\beta_k$ are coefficients for the $M$ exogenous variables $x_{k,t}$, and $\nu_t$ is the error term.
+\textit{Exogenous Variable:} The USD/INR exchange rate (\texttt{USDINR=X}) was selected due to its economic relevance: a weakening Rupee (higher USD/INR) often correlates with Foreign Institutional Investor (FII) outflows from Indian equities, exerting downward pressure on indices. This represents a tangible macroeconomic factor that could influence market sentiment and capital flows.
+\textit{Order Selection:} An AIC grid search, incorporating USD/INR, identified SARIMAX(\result{3},\result{1},\result{3})(\result{1},\result{0},\result{1},\result{5}) for NIFTY 50 and SARIMAX(\result{2},\result{1},\result{2})(\result{2},\result{0},\result{2},\result{5}) for Sensex as optimal.
+\textit{Diagnostic Checking:} Residuals for both models passed the Ljung-Box test (p $>$ \result{0.05}), confirming white noise errors. Critically, the USD/INR coefficient was found to be highly statistically significant and negative (e.g., Sensex: approximately \result{-110.90}), confirming its inverse relationship with index prices and its predictive power.
+\textit{Performance with Rolling Forecasts (20-day window):}
+\begin{itemize}
+    \item \textbf{NIFTY 50:} SARIMAX(\result{3},\result{1},\result{3})(\result{1},\result{0},\result{1},\result{5}) achieved the lowest MAPE among all evaluated NIFTY 50 models, with MAE = \result{371.23}, RMSE = \result{517.03}, and MAPE = \result{1.69\%}.
+    \item \textbf{Sensex:} SARIMAX(\result{2},\result{1},\result{2})(\result{2},\result{0},\result{2},\result{5}) achieved MAE = \result{1303.30}, RMSE = \result{1720.08}, and MAPE = \result{1.75\%}. This performance was superior to ARIMA W=20 (\result{1.77\%}) and SARIMA (\result{1.79\%}) for the Sensex, making it the best performing model based on consistent \result{20}-day rolling forecasts.
+\end{itemize}
+\textit{Conclusion for SARIMAX:} SARIMAX achieved the best forecasting performance for both NIFTY 50 and BSE Sensex when considering consistent \result{20}-day rolling forecasts. The NIFTY 50 SARIMAX model achieved a MAPE of \result{1.69\%}, while the Sensex SARIMAX model achieved \result{1.75\%}. The predictive contribution of the USD/INR exogenous variable thus appears to be robust across both indices under this consistent evaluation framework.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY_exog_plot.png}
+    \caption{NIFTY 50: SARIMAX(3,1,3)(1,0,1,5) Forecast vs. Actual. Illustrates the performance of the best-performing model for NIFTY 50.}
+    \label{fig:nifty_sarimax_forecast}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY_exog_residual.png}
+    \caption{NIFTY 50 Residual Diagnosis Plot. Illustrates the distribution and statistics of the residuals of the the best-performing SARIMAX model.}
+    \label{fig:nifty_sarimax_residual}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_exog_plot.png}
+    \caption{BSE Sensex: SARIMAX(2,1,2)(2,0,2,5) Forecast vs. Actual. Illustrates the performance of the best-performing SARIMAX model for BSE Sensex.}
+    \label{fig:sensex_sarimax_forecast}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_exog_residual.png}
+    \caption{BSE Sensex: Residual Diagnosis Plot. Illustrates the distribution and statistics of the residuals of the best-performing SARIMAX model.}
+    \label{fig:sensex_sarimax_residual}
+\end{figure}
+
+\section{Interactive Forecasting Application (\texttt{app.py})}
+This chapter introduces the interactive Streamlit application, \texttt{app.py}, developed as part of this research project. The application serves as a practical implementation of the methodologies discussed, allowing users to dynamically explore forecasting models, adjust hyperparameters, and visualize real-time results for various financial tickers. It bridges the gap between theoretical understanding and practical application, providing a user-friendly interface for comparative time series analysis and acting as a \textit{reproducible research instrument}.
+
+\subsection{Application Architecture and User Interface}
+The \texttt{app.py} is built using the Streamlit framework, a powerful tool for creating custom web applications for machine learning and data science. Its architecture is designed for modularity and ease of use, with a clear separation of concerns:
+\begin{itemize}
+    \item \textbf{Sidebar Controls:} All user inputs and model parameters are organized in an intuitive sidebar, enabling quick adjustments to data ranges, train-test splits, forecast horizons, and model hyperparameters.
+    \item \textbf{Main Content Area:} This area dynamically displays comprehensive results, including interactive plots, performance metrics, and diagnostic outputs, structured into logical tabs for easy navigation.
+    \item \textbf{Caching Mechanism:} Streamlit's caching decorators are heavily utilized to optimize performance, preventing redundant data downloads and model re-fitting. This ensures a smooth user experience and efficient exploration of different model configurations.
+\end{itemize}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{output/Screenshot 2026-08-12 001852.png} % Placeholder for an actual screenshot of your app
+    \caption{Screenshot of the Interactive Forecasting Application (\texttt{app.py}). Displays sidebar controls and main content area.}
+    \label{fig:app_screenshot}
+\end{figure}
+
+
+\subsection{Key Features and Functionalities}
+The application provides a rich set of features that empower users to conduct their own forecasting experiments, directly supporting the research objectives:
+
+\subsubsection{Ticker Selection and Data Retrieval}
+Users can select from a list of preset Indian equity indices and stocks (e.g., NIFTY 50, BSE Sensex) or input a custom ticker symbol supported by Yahoo Finance. The application automatically fetches historical daily closing price data for the specified ticker and date range, ensuring current and relevant data for analysis.
+
+\subsubsection{Customizable Data Settings}
+\begin{itemize}
+    \item \textbf{Date Range Selection:} Users can define the historical period for data retrieval, choosing from presets (e.g., "1 Year", "5 Years", "10 Years") or specifying custom start and end dates. This facilitates robustness checks across different market regimes.
+    \item \textbf{Train-Test Split:} The ratio for splitting data into training and testing sets can be adjusted (e.g., \result{80\%} train, \result{20\%} test), allowing users to control the out-of-sample evaluation period.
+    \item \textbf{Forecast Horizon:} The number of future days to forecast can be specified, providing flexibility for short-term (e.g., \result{5} days) to medium-term (e.g., \result{30} days) predictions.
+    \item \textbf{Data Length Control:} An option to limit the maximum number of historical rows used helps manage computational load for extensive datasets, balancing speed and data coverage.
+    \item \textbf{Forecast Mode:} Users can select between "Entire test at once" (single-origin forecast) and "Rolling forecast." The rolling forecast mode allows specification of a "Rolling block size" (e.g., \result{5}, \result{10}, \result{20} days), simulating real-world scenarios where models are re-fitted periodically as new data becomes available and directly supporting the comparative methodology.
+\end{itemize}
+
+\subsubsection{Model Selection and Hyperparameter Tuning}
+The application supports a wide array of classical statistical time series models, mirroring those evaluated in this research:
+\begin{itemize}
+    \item \textbf{Model Inclusion:} Users can select multiple models to run simultaneously via a multiselect option, including: Mean, Naive, Moving Average, AR, MA, ARMA, ARIMA, SARIMA.
+    \item \textbf{Hyperparameter Control:} Dedicated expandable sections in the sidebar allow fine-grained control over model-specific parameters:
+    \begin{itemize}
+        \item Moving Average: Window size ($w$).
+        \item AR/MA/ARMA: Orders ($p, q$).
+        \item ARIMA: Non-seasonal orders ($p, d, q$).
+        \item SARIMA: Non-seasonal orders ($p, d, q$), seasonal orders ($P, D, Q$), and seasonal period ($m$).
+        \item GARCH: Orders ($p, q$) for the conditional variance model.
+    \end{itemize}
+    This level of control is essential for sensitivity analysis and understanding the impact of model specification.
+\end{itemize}
+
+\subsubsection{Real-time Visualization and Evaluation}
+Upon execution, the application dynamically updates the main content area with comprehensive results:
+\begin{itemize}
+    \item \textbf{Overview:} Displays key ticker details and stationarity test (ADF) results for the loaded data, providing immediate context.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{output/Screenshot 2026-08-12 001953.png} % Placeholder for an actual screenshot of your app
+    \caption{Screenshot of the key ticker details and stationarity test (ADF) results for the loaded data, providing immediate context.}
+    \label{fig:app_screenshot}
+\end{figure}
+    \item \textbf{Performance Summary Cards:} Highlights the best-performing model and its key metrics (MAPE, RMSE), offering a quick glance at top results.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{output/Screenshot 2026-08-12 001925.png} % Placeholder for an actual screenshot of your app
+    \caption{Screenshot of the Final Performance Summary.}
+    \label{fig:app_screenshot}
+\end{figure}
+    \item \textbf{Tabbed Results View:} Organizes outputs into intuitive tabs:
+    \begin{itemize}
+        \item \textit{Forecasts:} Interactive plots comparing actual prices against predictions from selected models (Figure \ref{fig:nifty_all_forecast_results} and \ref{fig:sensex_all_forecast_results}). Also includes a downloadable CSV of all forecasts, enabling external analysis.
+        \item \textit{Metrics:} Bar charts for visual comparison of MAE, RMSE, and MAPE across models (Figure \ref{fig:nifty_error_bar_results} and \ref{fig:sensex_error_bar_results}), along with a detailed sortable table and CSV download.
+        \item \textit{Residuals:} Plots of forecast errors for selected models, including a rolling mean to detect bias (Figure \ref{fig:nifty_sarimax_residual} and \ref{fig:sensex_sarimax_residual}).
+        \item \textit{Diagnostics:} Autocorrelation (ACF) and Partial Autocorrelation (PACF) plots of residuals (Figure \ref{fig:nifty_acf_pacf_returns} and \ref{fig:sensex_acf_pacf_returns}), alongside Ljung-Box test results, crucial for verifying model adequacy. GARCH volatility plots are shown if enabled.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{output/Screenshot 2026-08-12 001914.png} % Placeholder for an actual screenshot of your app
+    \caption{Screenshot of All Selected Model Comparison on the Actual Test Data.}
+    \label{fig:app_screenshot}
+\end{figure}
+\end{itemize}
+\end{itemize}
+\subsection{Bridging Research and Practice}
+The \texttt{app.py} serves as a direct bridge between the theoretical and empirical findings of this research and their practical application. It enables users to:
+\begin{itemize}
+    \item \textbf{Replicate Experiments:} Users can reproduce the comparative analysis presented in this document by selecting the same tickers, date ranges, models, and hyperparameters, fostering reproducibility.
+    \item \textbf{Explore Sensitivities:} Easily test how changes in train-test split, forecast horizon, rolling window size, or model orders impact forecasting performance for different financial instruments, supporting further sensitivity analysis.
+    \item \textbf{Gain Intuition:} Visually understand concepts like stationarity, autocorrelation, and the implications of different model assumptions on forecasts and residuals, serving as a powerful pedagogical tool.
+    \item \textbf{Accelerate Prototyping:} Rapidly test and compare various classical forecasting strategies for new tickers or different market conditions without extensive coding, making it valuable for financial practitioners.
+\end{itemize}
+This interactive tool thereby democratizes access to sophisticated time series forecasting, making it valuable for students, practitioners, and researchers alike.
+
+\section{Experimental Results and Analysis}
+This section presents the comprehensive and comparative analysis of the forecasting performance of all evaluated models for both NIFTY 50 and BSE Sensex. The results are based on consistent \result{20}-day rolling-window forecasts, providing a robust out-of-sample evaluation.
+
+\subsection{NIFTY 50 Forecasting Results}
+The evaluation for NIFTY 50 demonstrated a clear hierarchy of model performance, with SARIMAX and SARIMA rolling forecasts significantly outperforming the simpler baseline models and return-based AR, MA, and ARMA models.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY_all_models.png}
+    \caption{NIFTY 50: All Models Forecast vs. Actual. Compares the out-of-sample forecasts of all models against the actual NIFTY 50 prices in the test set.}
+    \label{fig:nifty_all_forecast_results}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/NIFTY_all_errors.png}
+    \caption{NIFTY 50: All Models Error Metric Comparison. Bar chart showing MAE, RMSE, and MAPE for all evaluated models.}
+    \label{fig:nifty_error_bar_results}
+\end{figure}
+
+\subsubsection{Model Performance Summary (NIFTY 50)}
+\begin{longtable}{lccc}
+    \caption{NIFTY 50 Model Performance Metrics (20-day Rolling Forecast)}
+    \label{tab:nifty_performance_summary}\\
+    \toprule
+    \textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE (\%)} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE (\%)} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \bottomrule
+    \endlastfoot
+    Mean Forecast & \result{13656.72} & \result{13967.58} & \result{61.24} \\
+    Naive Forecast & \result{4547.35} & \result{5383.64} & \result{19.16} \\
+    Moving Average (30-day) & \result{5571.75} & \result{6295.37} & \result{23.86} \\
+    AR(1) (on returns) & \result{1450.57} & \result{1803.56} & \result{6.21} \\
+    MA(1) (on returns) & \result{1468.85} & \result{1825.47} & \result{6.29} \\
+    ARMA(6,6) (on returns) & \result{1411.30} & \result{1755.70} & \result{6.06} \\
+    ARIMA(1,1,1) & \result{4543.89} & \result{5380.42} & \result{19.15} \\
+    ARIMA(6,1,6) & \result{4528.77} & \result{5366.32} & \result{19.08} \\
+    SARIMA(1,1,1)(1,0,1,5) & \result{382.07} & \result{530.24} & \result{1.73} \\
+    SARIMAX(3,1,3)(1,0,1,5) & \result{371.23} & \result{517.03} & \result{1.69} \\
+\end{longtable}
+\textit{Key Finding:} SARIMAX(\result{3},\result{1},\result{3})(\result{1},\result{0},\result{1},\result{5}) achieved the best NIFTY 50 forecasting performance, with MAE = \result{371.23}, RMSE = \result{517.03}, and MAPE = \result{1.69\%}. SARIMA(\result{1},\result{1},\result{1})(\result{1},\result{0},\result{1},\result{5}) followed closely with a MAPE of \result{1.73\%}.
+
+\subsection{BSE Sensex Forecasting Results}
+The results for BSE Sensex, when analyzed under consistent \result{20}-day rolling forecasts, showed SARIMAX as the best performer, though ARIMA W=20 also demonstrated strong capabilities.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_all_models.png}
+    \caption{BSE Sensex: All Models Forecast vs. Actual. Compares the out-of-sample forecasts of all models against the actual Sensex prices in the test set.}
+    \label{fig:sensex_all_forecast_results}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{output/BSE_final_error.png}
+    \caption{BSE Sensex: All Models Error Metric Comparison. Bar chart showing MAE, RMSE, and MAPE for all evaluated models.}
+    \label{fig:sensex_error_bar_results}
+\end{figure}
+
+\subsubsection{Model Performance Summary (BSE Sensex)}
+\begin{longtable}{lccc}
+    \caption{BSE Sensex Model Performance Metrics (20-day Rolling Forecast)}
+    \label{tab:sensex_performance_summary}\\
+    \toprule
+    \textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE (\%)} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE (\%)} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \bottomrule
+    \endlastfoot
+    Mean Forecast & \result{43369.22} & \result{44063.18} & \result{57.50} \\
+    Naive Forecast & \result{15298.83} & \result{17110.46} & \result{19.54} \\
+    Moving Average (30-day) & \result{14442.16} & \result{16280.09} & \result{18.41} \\
+    AR(1) (on returns) & \result{5700.71} & \result{6663.51} & \result{7.35} \\
+    MA(1) (on returns) & \result{5743.89} & \result{6709.55} & \result{7.40} \\
+    ARMA(4,6) (on returns) & \result{15367.42} & \result{17191.79} & \result{19.63} \\
+    ARIMA W=20 & \result{1316.99} & \result{1749.78} & \result{1.77} \\
+    SARIMA(3,1,3)(1,0,1,5) & \result{1331.30} & \result{1758.13} & \result{1.79} \\
+    SARIMAX(2,1,2)(2,0,2,5) & \result{1303.30} & \result{1720.08} & \result{1.75} \\
+\end{longtable}
+\textit{Key Finding:} SARIMAX(\result{2},\result{1},\result{2})(\result{2},\result{0},\result{2},\result{5}) achieved the best BSE Sensex forecasting performance among consistently \result{20}-day rolling forecast models, with MAE = \result{1303.30}, RMSE = \result{1720.08}, and MAPE = \result{1.75\%}. It was closely followed by ARIMA W=20 at \result{1.77\%} and SARIMA at \result{1.79\%}.
+
+\subsection{Diagnostic Analysis and Insights}
+\begin{itemize}
+    \item \textbf{Residual Whiteness:} For the best-performing ARIMA and SARIMAX models, residual analysis (ADF test for stationarity \cite{DickeyFuller79}, Ljung-Box test for autocorrelation \cite{LjungBox78}, ACF/PACF plots) confirmed that the error terms ($\hat{\epsilon}_t = P_t - \hat{P}_t$) largely resembled white noise, indicating that the models successfully captured the linear dynamics of the series. For example, Ljung-Box p-values were consistently greater than \result{0.05}.
+    \item \textbf{Non-Normal Residuals:} Diagnostic plots consistently showed that residuals, while white noise, were not normally distributed. They exhibited heavy tails (leptokurtosis) and often some skewness, a well-known stylized fact of financial returns \cite{Hamilton94}. This implies that while these models provide good point forecasts, prediction intervals based on Gaussian assumptions might be miscalibrated.
+    \item \textbf{Heteroskedasticity:} The presence of volatility clustering in the residuals (periods of high volatility followed by high volatility, and vice-versa) was visually apparent, particularly during market events like the COVID-19 crash. This indicates that the conditional variance of the series is not constant, a phenomenon that standard ARIMA/SARIMAX models do not explicitly model. This highlights a limitation and suggests avenues for future work with GARCH-family models \cite{Bollerslev86}.
+\end{itemize}
+
+\section{Discussion}
+This chapter delves into a deeper interpretation of the experimental results, connecting them to the initial research questions and broader theoretical implications within financial time series forecasting. We aim to move beyond mere comparison to discuss *why* certain models performed as they did and *what* these findings imply for both theory and practice.
+
+\subsection{Interpretation of Key Findings}
+\subsubsection{Impact of Stationarity and Modeling Approach}
+The research consistently demonstrated that explicitly addressing the non-stationarity of equity price series is paramount for achieving accurate forecasts. Models fitted directly on stationary log returns (AR, MA, ARMA) generally struggled with long-horizon price level forecasting due to the mean-reverting nature of returns, which, when compounded, fails to capture the persistent upward trend of equity indices. In contrast, ARIMA and SARIMAX models, which incorporate differencing ($d=1$) to achieve stationarity internally, successfully modeled the trending behavior of price levels. This finding strongly supports the theoretical and empirical preference for working with stationary series or models designed for non-stationary data in financial econometrics \cite{Hamilton94}.
+
+\subsubsection{Efficacy of ARIMA-Family Models and Exogenous Variables}
+ARIMA and SARIMAX models consistently outperformed simpler baselines and return-based AR/MA/ARMA models. This dominance stems from their ability to capture both autoregressive and moving average dynamics, as well as integrated (differencing) components.
+*   \textbf{NIFTY 50:} SARIMAX(\result{3},\result{1},\result{3})(\result{1},\result{0},\result{1},\result{5}) achieved the lowest MAPE (\result{1.69\%}). The contribution of the USD/INR exchange rate as an exogenous variable appears significant, suggesting that macroeconomic factors influencing capital flows can enhance predictability for this index.
+*   \textbf{BSE Sensex:} SARIMAX(\result{2},\result{1},\result{2})(\result{2},\result{0},\result{2},\result{5}) also emerged as the top performer with a MAPE of \result{1.75\%} under consistent \result{20}-day rolling forecasts. This further reinforces the value of integrating external economic indicators.
+The statistical significance of the negative coefficient for USD/INR confirms the economic intuition: a depreciation of the Rupee (increase in USD/INR) is associated with a decrease in the index, reflecting the impact on FIIs. This result challenges strong-form EMH by demonstrating that observable macroeconomic factors can hold predictive power.
+
+\subsubsection{Role of Seasonality and Model Complexity}
+Despite including seasonal components in SARIMA models, the overall improvement over ARIMA was marginal, and in some cases, SARIMA performed slightly worse than SARIMAX. This aligns with the STL decomposition's finding of weak weekly seasonality in daily Indian equity prices. It suggests that for these indices, price movements are predominantly driven by trend and short-term autocorrelation, rather than strong periodic patterns. The optimal models tended to be of moderate complexity (e.g., ARIMA(\result{5},\result{1},\result{3}) or SARIMAX with combined $p,q,P,Q$ orders around \result{10-12}), striking a balance between capturing underlying dynamics and avoiding overfitting noise.
+
+\subsubsection{Insights from Rolling Forecasts and Diagnostics}
+The consistent outperformance of rolling window forecasts highlights the non-stationary nature of model parameters themselves. Financial market dynamics evolve, and periodic re-estimation allows models to adapt to these changes, leading to more robust out-of-sample predictions.
+Furthermore, while diagnostic checks confirmed the white noise nature of residuals for the best models (no uncaptured linear autocorrelation), they consistently revealed:
+*   \textbf{Non-Normality:} Residuals exhibited heavy tails (leptokurtosis) and skewness, a known stylized fact of financial returns \cite{Cont01}. This suggests that while Gaussian assumptions might suffice for point forecasts, they are inadequate for accurately quantifying prediction intervals or Value-at-Risk.
+*   \textbf{Heteroskedasticity/Volatility Clustering:} Visual inspection of residuals, particularly during turbulent periods, indicated that volatility is not constant. This signals unmodeled conditional variance, pointing to the limitations of purely linear models in capturing dynamic risk characteristics of financial markets \cite{Engle82}.
+
+\subsection{Theoretical and Practical Implications}
+The findings from this study offer significant insights for both the theoretical understanding of financial markets and practical forecasting strategies:
+\begin{itemize}
+    \item \textbf{Market Predictability and the EMH:} The strong predictive performance of SARIMAX models (MAPE $<$ \result{2\%}) suggests Indian equity markets do not fully adhere to the weak-form Efficient Market Hypothesis. Exploitable patterns exist, and financial markets are demonstrably influenced by broader economic forces rather than acting in isolation.
+    \item \textbf{Essential Modeling Practices:} For accurate forecasting, practitioners must prioritize achieving stationarity (via differencing or log-returns), move beyond simple baseline models to advanced ARIMA-family frameworks, and crucially, implement rolling-window forecasts to adapt to continuously evolving market conditions.
+    \item \textbf{Strategic Use of Exogenous Variables:} Incorporating relevant macroeconomic factors, such as the USD/INR exchange rate, significantly enhances predictive accuracy. However, these exogenous variables must be judiciously selected and rigorously validated for their specific impact on the target index.
+    \item \textbf{Diagnostic Vigilance and Model Limits:} While classical linear models are highly effective, residual diagnostics consistently reveal non-normality and volatility clustering. This underscores that linear models offer only a partial view of complex financial dynamics, necessitating continuous diagnostic checks and pointing toward the future integration of advanced non-linear or volatility-specific models (like GARCH).
+\end{itemize}
+
+\subsection{Limitations and Future Robustness Checks}
+While the findings are robust within the studied context, several boundaries limit generalization:
+\begin{itemize}
+    \item \textbf{Specific Market Focus:} Results are primarily derived from two major Indian equity indices. While patterns may be similar, direct generalization to other asset classes or international markets requires re-validation.
+    \item \textbf{Linear Models Only:} The study focused solely on classical linear time series models. Non-linear dependencies, common in financial data, may not be fully captured.
+    \item \textbf{Point Forecasting Emphasis:} The evaluation prioritized point forecasts. Further research on prediction interval accuracy and density forecasting, especially given non-normal residuals, is warranted.
+    \item \textbf{Exogenous Variable Selection:} Only USD/INR was explored as an exogenous variable. Other factors (e.g., interest rates, global indices, sentiment) could also be influential.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+\subsection{Summary of Key Findings}
+This research demonstrates that classical statistical time series models, when properly transformed, specified, and evaluated using consistent \result{20}-day rolling forecasts, can achieve substantially different levels of predictive performance across Indian equity indices.
+\begin{itemize}
+    \item \textbf{Stationarity is Paramount:} Modeling on log returns or using differenced models (ARIMA family) is critical and generally provides substantially better forecasting performance than the simple baseline models and return-based AR/MA/ARMA models in the reported experiments.
+    \item \textbf{ARIMA-Family Dominance:} ARIMA-family models, especially when combined with rolling forecasts, significantly outperform the simpler baseline models. For NIFTY 50, SARIMAX achieved the strongest results (MAPE \result{1.69\%}), while for Sensex, SARIMAX also achieved the lowest overall error (MAPE \result{1.75\%}) among consistent \result{20}-day rolling forecast models.
+    \item \textbf{Exogenous Variables Can Add Value:} The integration of relevant macroeconomic factors, such as the USD/INR exchange rate in SARIMAX, improved forecasting performance for both the NIFTY 50 and BSE Sensex, with SARIMAX models achieving the best consistent \result{20}-day rolling forecast results for both indices. The USD/INR coefficient was statistically significant (p $<$ \result{0.05}), often around \result{-110.90} for Sensex.
+    \item \textbf{Diagnostic Validation is Crucial:} Rigorous residual analysis is indispensable not only for validating model assumptions (white noise errors) but also for identifying unmodeled characteristics (e.g., heteroskedasticity, non-normal errors) that inform future model refinements.
+\end{itemize}
+
+\subsection{Future Research Directions}
+Several promising avenues emerge for extending this work:
+\begin{enumerate}[label=(\arabic*)]
+    \item \textbf{GARCH Models:} Incorporate ARCH/GARCH or ARIMA-GARCH hybrid models to explicitly capture and forecast volatility clustering and heteroskedasticity in the residuals, thereby improving risk management and prediction interval accuracy. The conditional variance $\sigma_t^2$ in a GARCH(p,q) model is given by:
+    \begin{equation}
+        \sigma_t^2 = \omega + \sum_{i=1}^p \alpha_i \epsilon_{t-i}^2 + \sum_{j=1}^q \beta_j \sigma_{t-j}^2
+    \end{equation}
+    where $\omega > \result{0}$, $\alpha_i \ge \result{0}$, $\beta_j \ge \result{0}$, and $\sum \alpha_i + \sum \beta_j < \result{1}$.
+    \item \textbf{Machine Learning \& Deep Learning:} Extend the comparative framework to include advanced machine learning (e.g., XGBoost, Random Forest) and deep learning (e.g., LSTM, GRU, N-BEATS) architectures for direct comparison with classical models.
+    \item \textbf{Walk-Forward Validation Refinement:} Implement more sophisticated walk-forward validation schemes, potentially with adaptive window sizes or recursive retraining, for hyperparameter optimization and more realistic out-of-sample testing.
+    \item \textbf{Additional Exogenous Variables:} Explore the impact of other macroeconomic indicators (e.g., interest rates, inflation, crude oil prices, global market indices) and sentiment indicators on forecasting accuracy.
+    \item \textbf{Ensemble Forecasting:} Develop hybrid models or forecast combination techniques to leverage the diverse strengths of multiple individual models, potentially leading to more robust and accurate predictions.
+    \item \textbf{Probabilistic Forecasting:} Move beyond point predictions to calibrated prediction intervals and full density forecasts, providing a more complete picture of forecast uncertainty.
+\end{enumerate}
+
+The developed framework provides a solid foundation for continued exploration in financial time series analysis, advocating for a balanced approach that integrates methodological rigor, statistical validity, and interpretability in the pursuit of more reliable and transparent financial forecasting.
+
+\clearpage % Ensures references start on a new page
+
+\begin{thebibliography}{99} % Use 99 if you expect more than 9 references, it helps with spacing
+    \bibitem{BoxJenkins76} Box, G. E. P., & Jenkins, G. M. (1976). \textit{Time Series Analysis: Forecasting and Control}. Holden-Day.
+    \bibitem{Bollerslev86} Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. \textit{Journal of Econometrics}, 31(3), \result{307}-\result{327}.
+    \bibitem{Cont01} Cont, R. (2001). Empirical properties of asset returns: stylized facts and statistical issues. \textit{Quantitative Finance}, \result{1}(\result{2}), \result{223}-\result{236}.
+    \bibitem{DickeyFuller79} Dickey, D. A., & Fuller, W. A. (1979). Distribution of the estimators for autoregressive time series with a unit root. \textit{Journal of the American Statistical Association}, 74(366), \result{427}-\result{431}.
+    \bibitem{Engle82} Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. \textit{Econometrica}, \result{50}(\result{4}), \result{987}-\result{1007}.
+    \bibitem{Fama70} Fama, E. F. (1970). Efficient capital markets: A review of theory and empirical work. \textit{The Journal of Finance}, \result{25}(\result{2}), \result{383}-\result{417}.
+    \bibitem{Hamilton94} Hamilton, J. D. (1994). \textit{Time Series Analysis}. Princeton University Press.
+    \bibitem{HyndmanKoehler06} Hyndman, R. J., & Koehler, A. B. (2006). Another look at measures of forecast accuracy. \textit{International Journal of Forecasting}, \result{22}(\result{4}), \result{679}-\result{688}.
+    \bibitem{LjungBox78} Ljung, G. M., & Box, G. E. P. (1978). On a measure of lack of fit in time series models. \textit{Biometrika}, 65(2), \result{297}-\result{303}.
+\end{thebibliography}
+
+\end{document}
