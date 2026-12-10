@@ -351,9 +351,9 @@ Core research, model development, statistical analysis and comparative evaluatio
 
 ## Author
 
-**Pradhuman Soni**
+**Pradhuman Kumar Soni**
 
-Applied mathematics · Statistical modelling · Deep learning · Computer vision
+Mathematics and Scientific Computing · Statistical modelling · Deep learning · Computer vision
 
 MSc dissertation research project — National Institute of Technology Warangal.
 
